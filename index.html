@@ -73,10 +73,7 @@
   html{scroll-behavior:smooth}
   body{
     font-family:var(--font-sans);
-    background:
-      radial-gradient(1100px 760px at 50% -6%, rgba(185,198,209,.32), transparent 62%),
-      radial-gradient(900px 700px at 100% 42%, rgba(205,191,174,.22), transparent 60%),
-      linear-gradient(180deg, #f7f7f5 0%, #f0f0ed 100%);
+    background:#f4f4f2;
     color:var(--ink);line-height:var(--lh-body);font-size:var(--fs-body);
     -webkit-font-smoothing:antialiased;overflow-x:hidden;cursor:default;
   }
@@ -86,60 +83,10 @@
   ::-webkit-scrollbar-thumb{background:#c6c9cb;border-radius:999px;border:2px solid var(--bg)}
   ::-webkit-scrollbar-thumb:hover{background:var(--accent-dim)}
   ::selection{background:rgba(122,147,168,.24);color:var(--ink)}
-  /* 极细颗粒噪点：为浅灰底增加纸张质感，避免死白 */
-  body::before{
-    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background-image:radial-gradient(rgba(44,47,51,.03) 1px, transparent 1px);
-    background-size:3px 3px;mix-blend-mode:multiply;
-  }
-  /* 极浅网格叠加：克制层次，仅顶部区域轻微提示 */
-  body::after{
-    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background-image:
-      linear-gradient(rgba(122,147,168,.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(122,147,168,.035) 1px, transparent 1px);
-    background-size:64px 64px;
-    -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000 0%, transparent 68%);
-    mask-image:radial-gradient(ellipse at 50% 0%, #000 0%, transparent 68%);
   }
   h1,h2,h3,.display{font-family:var(--font-serif);letter-spacing:.01em;font-weight:600}
   a{color:inherit;text-decoration:none}
   .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter)}
-
-  /* ---------- 背景装饰：压暗 + 少量低饱和柔光，无限不重复动效 ---------- */
-  .bg-deco{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
-  .bg-deco span{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28}
-  .bg-deco .b1{width:460px;height:460px;background:#c3ced9;top:-120px;left:-100px;animation:float1 19s ease-in-out infinite}
-  .bg-deco .b2{width:420px;height:420px;background:#cfc2b0;bottom:-130px;right:-90px;animation:float2 27s ease-in-out infinite}
-  .bg-deco .b3{width:340px;height:340px;background:#cbd5dd;top:38%;left:52%;opacity:.20;animation:float3 23s ease-in-out infinite}
-  .bg-deco .b4{width:300px;height:300px;background:#d6d2c8;top:12%;right:14%;opacity:.18;animation:float2 31s ease-in-out infinite}
-  .bg-deco .b5{width:260px;height:260px;background:#c4ced6;bottom:18%;left:8%;opacity:.18;animation:float1 17s ease-in-out infinite}
-  @keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,42px)}}
-  @keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,-44px)}}
-  @keyframes float3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(46px,-54px) scale(1.12)}}
-
-  /* ---------- 背景循环运动动效：漂浮粒子 / 旋转轨道 / 流动光带 ---------- */
-  /* Canvas 粒子网络场（响应鼠标）：科技感核心记忆点 */
-  #bgParticles{position:fixed;inset:0;z-index:-2;pointer-events:none}
-  /* 缓慢旋转的虚线同心轨道环 */
-  .bg-orbit{position:fixed;top:50%;left:50%;width:64vmax;height:64vmax;margin:-32vmax 0 0 -32vmax;
-    border:1px dashed rgba(122,147,168,.16);border-radius:50%;z-index:-2;pointer-events:none;
-    animation:spin 100s linear infinite}
-  .bg-orbit::before{content:"";position:absolute;inset:16%;border:1px solid rgba(122,147,168,.10);border-radius:50%;
-    animation:spinr 140s linear infinite}
-  .bg-orbit::after{content:"";position:absolute;inset:33%;border:1px dotted rgba(122,147,168,.14);border-radius:50%}
-  .bg-orbit .orb-dot{position:absolute;top:-4px;left:50%;width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.5;
-    transform:translateX(-50%);box-shadow:0 0 14px rgba(122,147,168,.5)}
-  /* 静态氛围光带（不再滚动） */
-  .bg-band{position:fixed;top:34%;left:0;width:100%;height:220px;z-index:-2;pointer-events:none;
-    background:linear-gradient(90deg,transparent 0%,rgba(122,147,168,.07) 22%,transparent 46%,rgba(205,191,174,.06) 70%,transparent 100%);
-    background-size:220% 100%;filter:blur(2px)}
-
-  /* ---------- 鼠标跟随微光 + 水波纹（直径约 1cm） ---------- */
-  .cursor-glow{position:fixed;left:0;top:0;width:2cm;height:2cm;margin:-1cm 0 0 -1cm;border-radius:50%;pointer-events:none;z-index:-1;opacity:0;transition:opacity .35s;
-    background:radial-gradient(circle, rgba(122,147,168,.14) 0%, rgba(122,147,168,.05) 38%, transparent 70%)}
-  .ripple-fx{position:fixed;width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(122,147,168,.5);pointer-events:none;z-index:300;transform:translate(-50%,-50%) scale(0);animation:ripple .5s ease-out forwards}
-  @keyframes ripple{from{opacity:.55;transform:translate(-50%,-50%) scale(0)}to{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
 
   /* ---------- 滚动渐显 ---------- */
   .reveal{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
@@ -456,10 +403,7 @@
   footer{padding:32px 0;position:relative;color:var(--muted);font-size:var(--fs-caption);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   footer span{opacity:.8}
 
-  /* ---------- 首屏艺术纹样（环 + 虚线环 + 散点，缓慢旋转） ---------- */
   .hero{position:relative}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @keyframes spinr{to{transform:rotate(-360deg)}}
 
   /* 首屏大标题排版 */
   .hero h1{display:flex;flex-direction:column;gap:12px;margin-top:4px}
@@ -480,9 +424,7 @@
   /* ---------- 动效纪律：尊重「减少动态」偏好，关闭一切无限/大幅动画 ---------- */
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
-    .bg-deco span,#bgParticles canvas,.bg-orbit,.bg-orbit::before,.bg-orbit::after,.orb-dot{animation:none !important}
     .reveal{opacity:1;transform:none}
-    .cursor-glow,.ripple-fx{display:none !important}
   }
 
   /* ---------- 键盘焦点可见（可访问性） ---------- */
@@ -509,11 +451,6 @@
 </style>
 </head>
 <body>
-
-<div class="bg-deco"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span><span class="b5"></span></div>
-<div class="bg-orbit"><span class="orb-dot"></span></div>
-<div class="bg-band"></div>
-<div class="bg-particles" id="bgParticles"></div>
 
 <!-- ===== 开屏层（流体粒子） ===== -->
 <div id="splash" aria-hidden="true">
@@ -1206,133 +1143,6 @@
   // 双 rAF：先让初始隐藏态绘制完成，再观察，确保过渡一定触发
   requestAnimationFrame(()=> requestAnimationFrame(()=>{ revealEls.forEach(el=> io.observe(el)); }));
 
-  // ---------- 鼠标跟随微光 + 点击水波纹（直径约 1cm，仅精准指针设备） ----------
-  if(window.matchMedia && window.matchMedia("(pointer:fine)").matches){
-    const glow = document.createElement("div"); glow.className = "cursor-glow"; document.body.appendChild(glow);
-    let gx = innerWidth/2, gy = innerHeight/2, tx = gx, ty = gy;
-    window.addEventListener("mousemove", e=>{ tx = e.clientX; ty = e.clientY; glow.style.opacity = "1"; });
-    window.addEventListener("mouseleave", ()=> glow.style.opacity = "0");
-    (function loop(){ gx += (tx-gx)*0.18; gy += (ty-gy)*0.18; glow.style.transform = `translate(${gx}px,${gy}px)`; requestAnimationFrame(loop); })();
-    window.addEventListener("mousedown", e=>{
-      const r = document.createElement("span"); r.className = "ripple-fx";
-      r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px";
-      document.body.appendChild(r);
-      r.addEventListener("animationend", ()=>r.remove());
-    });
-  }
-
-  // ---------- Canvas 粒子网络场（科技感核心：粒子连线 + 鼠标交互） ----------
-  (function(){
-    const box = document.getElementById("bgParticles");
-    if(!box) return;
-    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const canvas = document.createElement("canvas");
-    box.appendChild(canvas);
-    const ctx = canvas.getContext("2d");
-    let W = 0, H = 0, dpr = 1;
-    const mouse = { x:-9999, y:-9999, active:false };
-
-    function resize(){
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = box.clientWidth || innerWidth;
-      H = box.clientHeight || innerHeight;
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      canvas.style.width = W + "px";
-      canvas.style.height = H + "px";
-      ctx.setTransform(dpr,0,0,dpr,0,0);
-    }
-    resize();
-    window.addEventListener("resize", resize);
-
-    // 粒子数量随面积自适应
-    const count = Math.min(110, Math.floor(W * H / 16000));
-    const particles = [];
-    const ACCENT = [122, 147, 168];   // --accent 雾霾蓝
-    const COOL   = [205, 191, 174];  // 暖灰米点缀
-    for(let i=0;i<count;i++){
-      particles.push({
-        x: Math.random()*W, y: Math.random()*H,
-        vx: (Math.random()-.5)*0.28, vy: (Math.random()-.5)*0.28,
-        r: Math.random()*1.6 + 0.6,
-        c: Math.random() < 0.78 ? ACCENT : COOL,
-      });
-    }
-
-    function draw(){
-      ctx.clearRect(0,0,W,H);
-      const linkDist = 130;
-      for(let i=0;i<particles.length;i++){
-        const p = particles[i];
-        // 更新位置
-        p.x += p.vx; p.y += p.vy;
-        if(p.x < -20) p.x = W+20; if(p.x > W+20) p.x = -20;
-        if(p.y < -20) p.y = H+20; if(p.y > H+20) p.y = -20;
-
-        // 鼠标交互：靠近时被轻轻推开 + 连线
-        if(mouse.active){
-          const dx = p.x - mouse.x, dy = p.y - mouse.y;
-          const d2 = dx*dx + dy*dy;
-          if(d2 < 110*110){
-            const d = Math.sqrt(d2) || 1;
-            const f = (110 - d) / 110 * 0.9;
-            p.x += dx/d * f; p.y += dy/d * f;
-          }
-        }
-
-        // 画粒子
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
-        ctx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},.32)`;
-        ctx.fill();
-      }
-
-      // 画连线
-      for(let i=0;i<particles.length;i++){
-        for(let j=i+1;j<particles.length;j++){
-          const a = particles[i], b = particles[j];
-          const dx = a.x-b.x, dy = a.y-b.y;
-          const d2 = dx*dx + dy*dy;
-          if(d2 < linkDist*linkDist){
-            const d = Math.sqrt(d2);
-            const alpha = (1 - d/linkDist) * 0.14;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(${a.c[0]},${a.c[1]},${a.c[2]},${alpha})`;
-            ctx.lineWidth = 0.6;
-            ctx.stroke();
-          }
-        }
-        // 鼠标到粒子的连线（高亮）
-        if(mouse.active){
-          const p = particles[i];
-          const dx = p.x-mouse.x, dy = p.y-mouse.y;
-          const d2 = dx*dx+dy*dy;
-          if(d2 < linkDist*linkDist){
-            const d = Math.sqrt(d2);
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y); ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(122,147,168,${(1-d/linkDist)*0.4})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-        }
-      }
-      if(!reduceMotion) requestAnimationFrame(draw);
-    }
-
-    if(reduceMotion){
-      // 减少动态：仅静态绘制一帧
-      draw();
-    } else {
-      window.addEventListener("mousemove", e=>{
-        mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
-      });
-      window.addEventListener("mouseleave", ()=>{ mouse.active = false; });
-      draw();
-    }
-  })();
-
   // ---------- 移动端菜单 ----------
   const burger = document.getElementById("burger");
   const navLinks = document.getElementById("navLinks");
@@ -1345,29 +1155,6 @@
     if(!nav) return;
     const onScroll = ()=> nav.classList.toggle("scrolled", window.scrollY > 40);
     onScroll();
-    window.addEventListener("scroll", onScroll, {passive:true});
-  })();
-
-  // ---------- 背景极慢反向视差 ----------
-  (function(){
-    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(reduceMotion) return;
-    const layers = [
-      {el:document.querySelector(".bg-deco"), k:-0.05},
-      {el:document.querySelector(".bg-orbit"), k:-0.03},
-      {el:document.querySelector(".bg-band"), k:-0.08},
-    ].filter(l=>l.el);
-    if(!layers.length) return;
-    let ticking = false;
-    function onScroll(){
-      if(ticking) return;
-      ticking = true;
-      requestAnimationFrame(()=>{
-        const y = window.scrollY;
-        layers.forEach(l=> l.el.style.transform = `translateY(${y * l.k}px)`);
-        ticking = false;
-      });
-    }
     window.addEventListener("scroll", onScroll, {passive:true});
   })();
 
