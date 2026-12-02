@@ -160,18 +160,23 @@
   }
 
   /* 首屏错落入场：开屏结束后按层级依次淡入上移 */
-  body.intro .hero .h1-cn,body.intro .hero .lead,body.intro .hero .actions,body.intro header.nav{
+  body.intro .hero .eyebrow,body.intro .hero h1,body.intro .hero .lead,body.intro .hero .actions,body.intro header.nav{
     opacity:0;transform:translateY(24px);
   }
-  body.intro.ready .hero .h1-cn,body.intro.ready .hero .lead,body.intro.ready .hero .actions,body.intro.ready header.nav{
+  body.intro.ready .hero .eyebrow,body.intro.ready .hero h1,body.intro.ready .hero .lead,body.intro.ready .hero .actions,body.intro.ready header.nav{
     animation:riseIn .52s var(--ease) forwards;
   }
   body.intro.ready header.nav{animation-delay:0s}
-  body.intro.ready .hero .h1-cn:nth-child(1){animation-delay:.05s}
-  body.intro.ready .hero .h1-cn:nth-child(2){animation-delay:.11s}
-  body.intro.ready .hero .lead{animation-delay:.17s}
-  body.intro.ready .hero .actions{animation-delay:.24s}
+  body.intro.ready .hero .eyebrow{animation-delay:.03s}
+  body.intro.ready .hero h1{animation-delay:.09s}
+  body.intro.ready .hero .lead{animation-delay:.15s}
+  body.intro.ready .hero .actions{animation-delay:.21s}
+  /* 眉题/副标题的目标透明度低于 1，入场动画结束时需停在各自的目标值 */
+  body.intro.ready .hero .eyebrow{animation-name:riseInEyebrow}
+  body.intro.ready .hero .lead{animation-name:riseInLead}
   @keyframes riseIn{to{opacity:1;transform:none}}
+  @keyframes riseInEyebrow{to{opacity:.6;transform:none}}
+  @keyframes riseInLead{to{opacity:.78;transform:none}}
 
   /* ---------- Nav ---------- */
   header.nav{
@@ -208,12 +213,16 @@
   .burger span{width:22px;height:2px;background:var(--text-primary);border-radius:2px}
 
   /* ---------- Hero ---------- */
-  .hero{padding:96px 0 72px;position:relative;text-align:left}
-  .hero h1{font-size:var(--fs-hero);line-height:var(--lh-heading);font-weight:700;letter-spacing:.01em}
-  .hero h1 .accent{color:var(--accent)}
-  .hero p.lead{margin-top:28px;max-width:var(--measure);font-size:18px;color:var(--text-secondary);font-weight:300}
-  .hero p.lead::before{content:"";display:block;width:46px;height:3px;border-radius:2px;background:var(--accent);margin-bottom:20px}
-  .hero .actions{margin-top:40px;display:flex;gap:14px;flex-wrap:wrap}
+  .hero{padding:120px 0 96px;position:relative;text-align:left}
+  .hero-inner{max-width:620px}
+  .hero .eyebrow{margin:0 0 18px;font-size:14px;font-weight:500;line-height:1.5;letter-spacing:.08em;color:var(--text-primary);opacity:.6}
+  .hero .eyebrow::before{content:"";display:inline-block;width:24px;height:1px;background:currentColor;vertical-align:middle;margin-right:10px;transform:translateY(-1px)}
+  .hero h1{margin:0 0 24px;font-size:clamp(34px,4.5vw,52px);line-height:1.22;font-weight:600;letter-spacing:-.02em;color:var(--text-primary)}
+  .hero p.lead{margin:0 0 36px;max-width:520px;font-size:17px;line-height:1.75;font-weight:400;color:var(--text-secondary);opacity:.78}
+  .hero .actions{margin-top:0;display:flex;gap:32px;flex-wrap:wrap;align-items:center}
+  .hero .btn-primary{border-radius:6px}
+  .hero .btn-text{display:inline-flex;align-items:center;padding:0;border:0;border-bottom:1px solid currentColor;border-radius:0;background:none;color:var(--text-primary);font-size:14px;font-weight:500;line-height:1.6;transition:color var(--dur-fast) var(--ease)}
+  .hero .btn-text:hover{color:var(--accent)}
   .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:var(--radius-full);font-size:14px;font-weight:500;transition:transform var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);cursor:pointer;font-family:inherit}
   /* 主按钮：实心高对比 */
   .btn-primary{background:var(--accent);color:#fff;border:1px solid var(--accent)}
@@ -267,20 +276,6 @@
   }
   .about-text h3{font-size:22px;margin-bottom:10px}
   .about-text p{color:var(--text-secondary);margin-bottom:14px;font-weight:300;max-width:var(--measure)}
-
-  /* ---------- 能力（纯文字） ---------- */
-  .ability-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  .ability{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:32px;
-    background:var(--bg-surface);
-    box-shadow:var(--shadow-sm);
-    transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-  .ability:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:var(--border-strong)}
-  .ability h3{position:relative;font-size:17px;margin-bottom:16px;padding-left:18px}
-  .ability h3::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
-  .ability h3::after{content:"";display:block;width:26px;height:2px;border-radius:2px;background:var(--accent);margin-top:12px}
-  .ability p{color:var(--text-secondary);font-weight:300;font-size:15px;max-width:var(--measure)}
-  .ability .tools{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
-  .ability .tools span{font-size:13px;border:1px solid var(--line);padding:6px 12px;border-radius:999px;color:var(--ink);background:rgba(255,255,255,.5)}
 
   /* ---------- 作品轮播（循环滑动） ---------- */
   .cat-block{padding:40px 0}
@@ -373,18 +368,22 @@
   .dots i{width:7px;height:7px;border-radius:50%;background:var(--border-strong);transition:var(--dur) var(--ease);cursor:pointer}
   .dots i.on{background:var(--accent);width:20px;border-radius:999px}
 
-  /* ---------- Contact（居中悬浮卡片） ---------- */
+  /* ---------- Contact（通栏横向卡片，连接左右屏幕边缘） ---------- */
+  #contact{max-width:none;padding-left:0;padding-right:0}
+  #contact::before{display:none}   /* 通栏卡片自带上下细边，避免与板块分隔线重叠 */
   .contact-box{
-    max-width:680px;margin:0 auto;text-align:center;
+    max-width:none;margin:0;text-align:center;
     background:var(--bg-surface);
-    border:1px solid var(--border-subtle);
-    border-radius:var(--radius-lg);padding:var(--sp-7) var(--sp-5);
-    box-shadow:var(--shadow-md);
+    border-top:1px solid var(--border-subtle);
+    border-bottom:1px solid var(--border-subtle);
+    border-radius:0;padding:72px var(--gutter-desktop);
   }
   .contact-box .sec-head{justify-content:center}
   .contact-box .sec-head .ttl{align-items:center}
   .contact-box .sec-head .ttl::after{left:50%;transform:translateX(-50%)}
   .contact-box h2{font-size:var(--fs-h2);font-weight:500;margin-bottom:12px}
+  /* 联系标题：英文小字移到中文下方 */
+  .contact-box .sec-head h2 .en-inline{display:block;margin:6px 0 0;vertical-align:baseline}
   .contact-box > p{color:var(--ink-2);max-width:440px;margin:0 auto 30px;font-weight:300}
 
   /* 动态联系方式图标 */
@@ -418,8 +417,6 @@
   .c-pop .c-copy{margin-top:10px;font-size:12px;border:1px solid var(--border-subtle);background:var(--bg-primary);color:var(--text-primary);border-radius:var(--radius-full);padding:5px 16px;cursor:pointer;transition:var(--dur-fast) var(--ease);font-family:inherit}
   .c-pop .c-copy:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
   .c-pop .c-copy.done{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .contact-hint{color:var(--text-muted);font-size:13px;margin-top:22px}
-
   /* ---------- 灯箱（磨砂玻璃遮罩 + 圆角悬浮弹窗） ---------- */
   .lightbox{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity var(--dur) var(--ease),visibility var(--dur);padding:24px}
   .lightbox.show{opacity:1;visibility:visible}
@@ -448,12 +445,6 @@
   footer{padding:48px 0;position:relative;color:var(--text-muted);font-size:var(--fs-caption);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   footer span{opacity:.8}
 
-  /* 首屏大标题排版 */
-  .hero h1{display:flex;flex-direction:column;gap:12px;margin-top:4px}
-  .hero h1 .h1-cn{font-size:var(--fs-hero);line-height:var(--lh-heading);font-weight:700;letter-spacing:.01em}
-  /* 标题强调：accent 词纯色（克制，不做渐变辉光） */
-  .hero h1 .accent{color:var(--accent)}
-
   /* ---------- 动效纪律：尊重「减少动态」偏好，关闭一切无限/大幅动画 ---------- */
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
@@ -472,9 +463,8 @@
     .nav-links.open{display:flex;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--bg-primary);border-bottom:1px solid var(--border-subtle);box-shadow:var(--shadow-md);padding:20px var(--gutter-mobile);gap:18px;align-items:flex-start}
     .about-grid{grid-template-columns:1fr;gap:24px}
     .about-photo{width:140px;height:140px}
-    .ability-grid{grid-template-columns:1fr}
-    .contact-box{padding:48px 22px}
-    .hero{padding:64px 0 56px}
+    .contact-box{padding:56px var(--gutter-mobile)}
+    .hero{padding:72px 0 64px}
     section.block{padding:var(--sp-7) 0}
   }
   @media(max-width:520px){
@@ -508,7 +498,6 @@
     <a href="#top" class="brand"><span class="mono">徐</span>徐剑<span>.</span></a>
     <nav class="nav-links" id="navLinks">
       <a href="#about">关于</a>
-      <a href="#ability">能力</a>
       <a href="#works">作品</a>
       <a href="#contact">联系</a>
       <a href="#contact" class="nav-cta">找我合作</a>
@@ -519,14 +508,14 @@
 
 <!-- ===== HERO ===== -->
 <section class="hero wrap" id="top">
-  <h1>
-    <span class="h1-cn">我是徐剑，</span>
-    <span class="h1-cn">AI 漫剧与真人剧<span class="accent">创作者</span></span>
-  </h1>
-  <p class="lead">用即梦、可灵、MJ 做分镜、生资产、合成剪辑，把一段剧本做成能上线的片。</p>
-  <div class="actions">
-    <a href="#works" class="btn btn-primary">查看作品</a>
-    <a href="#contact" class="btn btn-ghost">联系我</a>
+  <div class="hero-inner">
+    <p class="eyebrow">徐剑 · 视觉与短片制作</p>
+    <h1>专注 AI 漫剧与<br>仿真人短剧全流程制作</h1>
+    <p class="lead">从分镜、角色场景资产到后期剪辑，独立成片或进组协作。</p>
+    <div class="actions">
+      <a href="#works" class="btn btn-primary">查看作品</a>
+      <a href="#contact" class="btn btn-text">联系我 →</a>
+    </div>
   </div>
 </section>
 
@@ -547,32 +536,9 @@
   </div>
 </section>
 
-<!-- ===== 能力（纯文字） ===== -->
-<section class="block wrap" id="ability">
-  <div class="sec-head">
-    <div class="ttl">
-      <h2>能力<span class="en-inline">Skills</span></h2>
-    </div>
-    <p>能独立跑完一条片，也能在团队里接住某个环节。</p>
-  </div>
-  <div class="ability-grid">
-    <div class="ability" data-stagger="1">
-      <h3>AI 工具</h3>
-      <p>即梦、可灵、Lovart、MJ、NANO、libtv——从文生图、图生视频到角色一致性，按需求选工具。能根据剧本写分镜脚本，把创意拆成可执行的资产和镜头。</p>
-    </div>
-    <div class="ability" data-stagger="2">
-      <h3>传统工具</h3>
-      <p>Blender 建模、Photoshop 精修、After Effects 动效、Animate 与剪映剪辑，补上 AI 生成之后的收尾。</p>
-      <div class="tools">
-        <span>Blender</span><span>Photoshop</span><span>After Effects</span><span>Animate</span><span>剪映</span>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ===== 作品（分类循环轮播） ===== -->
 <section class="block wrap" id="works">
-  <div class="sec-head reveal">
+  <div class="sec-head">
     <div class="ttl">
       <h2>作品集<span class="en-inline">Works</span></h2>
     </div>
@@ -591,7 +557,6 @@
     </div>
     <p>有漫剧、真人短剧，或单独的视觉资产需求，直接找我聊。</p>
     <div class="contact-icons" id="contactIcons"></div>
-    <p class="contact-hint">点击图标查看联系方式 · 再次点击收起</p>
   </div>
 </section>
 
@@ -1174,7 +1139,6 @@
   },{threshold:.12, rootMargin:"0px 0px -6% 0px"});
   const revealEls = [
     document.getElementById("about"),
-    document.getElementById("ability"),
     document.querySelector(".contact-box"),
     document.querySelector("footer"),
     ...document.querySelectorAll(".cat-block")
