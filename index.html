@@ -485,6 +485,12 @@
     .c-icon{width:52px;height:52px;font-size:21px}
     .btn{padding:13px 22px}
   }
+  /* 栅格对齐修正：section.block / .hero 的 padding 简写会把 .wrap 的横向安全边距一起清零，
+     导致正文与导航错位 40px、移动端正文贴屏边。这里按栅格令牌显式恢复横向内边距。 */
+  section.wrap{padding-left:var(--gutter-desktop);padding-right:var(--gutter-desktop)}
+  @media(max-width:768px){
+    section.wrap{padding-left:var(--gutter-mobile);padding-right:var(--gutter-mobile)}
+  }
 </style>
 </head>
 <body>
@@ -535,8 +541,8 @@
     <div class="about-photo" data-stagger="1"><span class="seal">徐</span></div>
     <div class="about-text" data-stagger="2">
       <h3>徐剑</h3>
-      <p>做 AI 视觉，主攻漫剧和精品真人短剧。从剧本、分镜脚本，到角色和场景资产、视频生成、剪辑，一条龙能自己跑完。</p>
-      <p>工具主要用即梦、可灵、MJ，配合 Blender、PS、AE 做精修和合成。</p>
+      <p>掌握多种主流 AI 工具，比如即梦、可灵、Lovart、MJ、NANO、libtv 等，以及 GPT、Gemini、DeepSeek Harness、WorkBuddy 等 Agent，具有较强的 Skill 制作及训练、工作流搭建等能力。</p>
+      <p>擅长 AI 漫剧及精品 AI 真人短剧的全流程制作，根据剧本制作分镜、资产、视频生成、剪辑等，能高效完成从创意构思到成品输出的各个环节，具备较强的 AI 内容创作与项目执行能力。</p>
     </div>
   </div>
 </section>
