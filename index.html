@@ -582,7 +582,11 @@
     backdrop-filter:blur(20px) saturate(122%) brightness(1.05);
     border:0;
     border-radius:0;padding:56px var(--gutter-desktop);
-    box-shadow:0 14px 44px -26px rgba(38,66,92,.22);
+    /* 投影：上缘压一层淡影、下缘落一片深影，让玻璃板从页面背景里浮出来 */
+    box-shadow:
+      0 -12px 30px -14px rgba(26,54,82,.34),
+      0 20px 44px -16px rgba(26,54,82,.38),
+      0 2px 10px -6px rgba(26,54,82,.16);
   }
   /* 玻璃层一：石材被压在玻璃之下 —— 轻微失焦的纹理 + 从边缘漫入的天光 */
   .contact-box::before{
@@ -641,17 +645,19 @@
   .c-icon.bump{animation:bump .42s ease}
   @keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.25)}60%{transform:scale(.9)}100%{transform:scale(1)}}
   .c-pop{
+    /* 正下方展开；宽度由内容决定（--pop-dx 仅在贴视口边缘时做微量平移，仍保持正下方朝向） */
     position:absolute;top:70px;left:50%;
-    transform:translateX(-50%) translateY(8px) scale(.94);
-    background:var(--bg-elevated);color:var(--text-primary);border-radius:var(--radius-md);padding:14px 18px;min-width:216px;
+    width:max-content;max-width:calc(100vw - 28px);
+    transform:translateX(calc(-50% + var(--pop-dx,0px))) translateY(8px) scale(.94);
+    background:var(--bg-elevated);color:var(--text-primary);border-radius:var(--radius-md);padding:14px 20px;
     border:1px solid var(--border-subtle);
     box-shadow:var(--shadow-lg);opacity:0;visibility:hidden;pointer-events:none;
     transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease),visibility var(--dur);z-index:20;text-align:center;
   }
-  .c-item.open .c-pop{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}
-  .c-pop::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(45deg);width:12px;height:12px;background:var(--bg-elevated);border-left:1px solid var(--border-subtle);border-top:1px solid var(--border-subtle)}
+  .c-item.open .c-pop{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(calc(-50% + var(--pop-dx,0px))) translateY(0) scale(1)}
+  .c-pop::before{content:"";position:absolute;top:-6px;left:calc(50% - var(--pop-dx,0px));transform:translateX(-50%) rotate(45deg);width:12px;height:12px;background:var(--bg-elevated);border-left:1px solid var(--border-subtle);border-top:1px solid var(--border-subtle)}
   .c-pop .c-label{display:block;font-size:11px;color:var(--accent);letter-spacing:.1em;margin-bottom:4px;font-weight:600}
-  .c-pop .c-value{font-family:var(--font-sans);font-size:15px;font-weight:700;color:var(--text-primary);word-break:break-all;display:block}
+  .c-pop .c-value{font-family:var(--font-sans);font-size:15px;font-weight:700;color:var(--text-primary);white-space:nowrap;display:block}
   .c-pop .c-copy{margin-top:10px;font-size:12px;border:1px solid var(--border-subtle);background:var(--bg-primary);color:var(--text-primary);border-radius:var(--radius-full);padding:5px 16px;cursor:pointer;transition:var(--dur-fast) var(--ease);font-family:inherit}
   .c-pop .c-copy:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
   .c-pop .c-copy.done{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -703,15 +709,8 @@
     .about-grid{grid-template-columns:1fr;gap:24px}
     .about-photo{width:140px;height:140px}
     .contact-box{padding:44px var(--gutter-mobile)}
-    /* 小屏弹层：改为向上展开并靠边对齐，避免贴边溢出或被视口底部截断 */
-    .c-pop{top:auto;bottom:72px;min-width:198px;padding:12px 16px}
-    .c-pop::before{top:auto;bottom:-6px;border-left:0;border-top:0;border-right:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle)}
-    .c-item:nth-child(1) .c-pop,.c-item:nth-child(2) .c-pop{left:-8px;transform:translateX(0) translateY(8px) scale(.94)}
-    .c-item:nth-child(1).open .c-pop,.c-item:nth-child(2).open .c-pop{transform:translateX(0) translateY(0) scale(1)}
-    .c-item:nth-child(1) .c-pop::before,.c-item:nth-child(2) .c-pop::before{left:34px;transform:rotate(45deg)}
-    .c-item:nth-child(3) .c-pop,.c-item:nth-child(4) .c-pop{left:auto;right:-8px;transform:translateX(0) translateY(8px) scale(.94)}
-    .c-item:nth-child(3).open .c-pop,.c-item:nth-child(4).open .c-pop{transform:translateX(0) translateY(0) scale(1)}
-    .c-item:nth-child(3) .c-pop::before,.c-item:nth-child(4) .c-pop::before{left:auto;right:34px;transform:rotate(45deg)}
+    /* 小屏弹层：同样在图标正下方，仅靠 JS 做边缘微调 */
+    .c-pop{top:66px;padding:12px 16px}
     .hero{padding:64px 0 56px}
     section.block{padding:56px 0}
   }
@@ -841,7 +840,7 @@
         <h2>联系<span class="en-inline">Contact</span></h2>
       </div>
     </div>
-    <p>有漫剧、真人短剧，或单独的视觉资产需求，直接找我聊。</p>
+    <p>整片制作或单环配合都可以，点下面图标就能找到我。</p>
     <div class="contact-icons" id="contactIcons"></div>
   </div>
 </section>
@@ -1378,6 +1377,19 @@
     {type:"QQ",   value:"3389538354",        icon:ICONS.qq},
   ];
   const iconWrap = document.getElementById("contactIcons");
+  // 弹层默认在图标正下方居中；只有当它贴到视口左右边缘时，才整体微调一点点
+  function placePop(item){
+    const pop = item.querySelector(".c-pop");
+    if(!pop) return;
+    const pad = 14;
+    const ir = item.getBoundingClientRect();
+    const w = pop.offsetWidth;
+    const center = ir.left + ir.width / 2;
+    let dx = 0;
+    if(center - w / 2 < pad) dx = pad - (center - w / 2);
+    else if(center + w / 2 > innerWidth - pad) dx = (innerWidth - pad) - (center + w / 2);
+    pop.style.setProperty("--pop-dx", Math.round(dx) + "px");
+  }
   function copyText(t){
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(()=>{}); }
     else { const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(_){ } document.body.removeChild(ta); }
@@ -1399,6 +1411,8 @@
       e.stopPropagation();
       document.querySelectorAll(".c-item.open").forEach(o=>{ if(o!==item) o.classList.remove("open"); });
       item.classList.toggle("open");
+      if(item.classList.contains("open")) placePop(item);
+      else item.querySelector(".c-pop").style.setProperty("--pop-dx","0px");
       btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump");
     });
     copy.addEventListener("click", e=>{
@@ -1411,6 +1425,7 @@
   document.addEventListener("click", e=>{
     if(!e.target.closest(".c-item")) document.querySelectorAll(".c-item.open").forEach(o=>o.classList.remove("open"));
   });
+  addEventListener("resize", ()=>{ document.querySelectorAll(".c-item.open").forEach(placePop); });
 
   // ---------- 滚动渐显（修正：标题不再单独隐藏，整体板块统一渐显） ----------
   const io = new IntersectionObserver((entries)=>{
