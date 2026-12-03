@@ -105,13 +105,384 @@
     --lh-tight:var(--lh-heading);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth;background:var(--bg-primary)}
+  html{scroll-behavior:smooth;background:#EAF3F5}
   body{
     font-family:var(--font-sans);
     background:transparent;   /* 背景色由 html 承载，使固定粒子层（z-index:-1）可沉于内容之下 */
     color:var(--text-primary);line-height:var(--lh-body);font-size:var(--fs-body);
     -webkit-font-smoothing:antialiased;overflow-x:hidden;cursor:default;
   }
+
+  /* =========================================================
+     DEEP SEA DREAM · 背景系统（独立模块，仅背景）
+     ---------------------------------------------------------
+     分层：基础色域 → 远景光雾/光带 → 中景流体色团/水波 → 近景光尘粒子
+     动画：只改 transform / opacity，不触发重排，不参与任何交互
+     交互：层视差、流体扰动、水下涟漪、折射光变、粒子涌流 → 由独立 JS 模块接管
+     ========================================================= */
+  #deep-sea-bg{
+    position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+    background:#EAF3F5;isolation:isolate;
+    --ds-white:#EAF3F5;--ds-salt:#B9D8E3;--ds-teal:#397F91;
+    --ds-indigo:#263B68;--ds-violet:#827FAD;--ds-ink:#111C32;
+    --ds-ripple:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%0A%3Cdefs%3E%0A%3Cfilter%20id%3D%22w%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.009%22%20numOctaves%3D%224%22%20seed%3D%2211%22%20result%3D%22t%22%2F%3E%0A%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20in2%3D%22t%22%20scale%3D%2286%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D%2216%22%2F%3E%0A%3C%2Ffilter%3E%0A%3CradialGradient%20id%3D%22g%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2250%25%22%3E%0A%3Cstop%20offset%3D%220.18%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220%22%2F%3E%0A%3Cstop%20offset%3D%220.4%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220.34%22%2F%3E%0A%3Cstop%20offset%3D%220.54%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220.62%22%2F%3E%0A%3Cstop%20offset%3D%220.68%22%20stop-color%3D%22%23DCEEF4%22%20stop-opacity%3D%220.34%22%2F%3E%0A%3Cstop%20offset%3D%220.82%22%20stop-color%3D%22%23B9D8E3%22%20stop-opacity%3D%220.08%22%2F%3E%0A%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23B9D8E3%22%20stop-opacity%3D%220%22%2F%3E%0A%3C%2FradialGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22%20filter%3D%22url%28%23w%29%22%2F%3E%0A%3C%2Fsvg%3E");
+    --ds-caustic-a:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%201200%22%3E%0A%3Cdefs%3E%3Cfilter%20id%3D%22w%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.012%200.02%22%20numOctaves%3D%224%22%20seed%3D%2213%22%20result%3D%22t%22%2F%3E%0A%3CfeSpecularLighting%20in%3D%22t%22%20surfaceScale%3D%226%22%20specularConstant%3D%221.4%22%20specularExponent%3D%2244%22%20lighting-color%3D%22%23ffffff%22%20result%3D%22s%22%3E%0A%3CfePointLight%20x%3D%22320%22%20y%3D%22200%22%20z%3D%22280%22%2F%3E%0A%3C%2FfeSpecularLighting%3E%0A%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceGraphic%22%20operator%3D%22in%22%2F%3E%0A%3C%2Ffilter%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%221200%22%20height%3D%221200%22%20fill%3D%22%23ffffff%22%20filter%3D%22url%28%23w%29%22%2F%3E%3C%2Fsvg%3E");
+    --ds-caustic-b:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%201200%22%3E%0A%3Cdefs%3E%3Cfilter%20id%3D%22w%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.018%200.014%22%20numOctaves%3D%224%22%20seed%3D%2239%22%20result%3D%22t%22%2F%3E%0A%3CfeSpecularLighting%20in%3D%22t%22%20surfaceScale%3D%225%22%20specularConstant%3D%221.6%22%20specularExponent%3D%2258%22%20lighting-color%3D%22%23ffffff%22%20result%3D%22s%22%3E%0A%3CfePointLight%20x%3D%22880%22%20y%3D%22460%22%20z%3D%22240%22%2F%3E%0A%3C%2FfeSpecularLighting%3E%0A%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceGraphic%22%20operator%3D%22in%22%2F%3E%0A%3C%2Ffilter%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%221200%22%20height%3D%221200%22%20fill%3D%22%23ffffff%22%20filter%3D%22url%28%23w%29%22%2F%3E%3C%2Fsvg%3E");
+    --ds-caustic-c:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%201200%22%3E%0A%3Cdefs%3E%3Cfilter%20id%3D%22w%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.008%200.016%22%20numOctaves%3D%224%22%20seed%3D%2267%22%20result%3D%22t%22%2F%3E%0A%3CfeSpecularLighting%20in%3D%22t%22%20surfaceScale%3D%229%22%20specularConstant%3D%221.3%22%20specularExponent%3D%2230%22%20lighting-color%3D%22%23ffffff%22%20result%3D%22s%22%3E%0A%3CfePointLight%20x%3D%22600%22%20y%3D%22880%22%20z%3D%22320%22%2F%3E%0A%3C%2FfeSpecularLighting%3E%0A%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceGraphic%22%20operator%3D%22in%22%2F%3E%0A%3C%2Ffilter%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%221200%22%20height%3D%221200%22%20fill%3D%22%23ffffff%22%20filter%3D%22url%28%23w%29%22%2F%3E%3C%2Fsvg%3E");
+  }
+
+  /* ---- 0. 基础色域：上亮下沉，底部留出深海的重量 ---- */
+  #deep-sea-bg .ds-base{
+    position:absolute;inset:-6%;
+    background:
+      radial-gradient(58% 46% at 76% 92%,rgba(57,127,145,.20) 0%,rgba(57,127,145,0) 70%),
+      radial-gradient(52% 44% at 8% 2%,rgba(185,216,227,.46) 0%,rgba(185,216,227,0) 72%),
+      radial-gradient(64% 50% at 44% 30%,rgba(255,255,255,.52) 0%,rgba(255,255,255,0) 75%),
+      linear-gradient(168deg,#FBFEFF 0%,#F4FBFC 32%,#E9F4F7 66%,#DEEDF1 100%);
+  }
+
+  /* ---- 1. 景深层：远景 / 中景 / 近景，由 JS 按滚动速度做差速偏移 ---- */
+  #deep-sea-bg .ds-layer{position:absolute;inset:0;pointer-events:none;will-change:transform}
+  #deep-sea-bg .ds-orb{position:absolute;inset:0;pointer-events:none}
+
+  /* ---- 2. 流体色团：预烘焙湍流遮罩打散圆形边缘，各自独立闭环漂移 ---- */
+  #deep-sea-bg .ds-blob{
+    position:absolute;display:block;border-radius:50%;
+    transform:translate3d(0,0,0);will-change:transform;
+    -webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20600%20600%22%3E%0A%3Cdefs%3E%0A%3CradialGradient%20id%3D%22r%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2250%25%22%3E%0A%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%221%22%2F%3E%0A%3Cstop%20offset%3D%220.42%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.96%22%2F%3E%0A%3Cstop%20offset%3D%220.72%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.55%22%2F%3E%0A%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%0A%3C%2FradialGradient%3E%0A%3Cfilter%20id%3D%22d%22%20x%3D%22-25%25%22%20y%3D%22-25%25%22%20width%3D%22150%25%22%20height%3D%22150%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.0075%22%20numOctaves%3D%223%22%20seed%3D%2217%22%20result%3D%22t%22%2F%3E%0A%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20in2%3D%22t%22%20scale%3D%22105%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D%224%22%2F%3E%0A%3C%2Ffilter%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22url%28%23r%29%22%20filter%3D%22url%28%23d%29%22%2F%3E%0A%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20600%20600%22%3E%0A%3Cdefs%3E%0A%3CradialGradient%20id%3D%22r%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2250%25%22%3E%0A%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%221%22%2F%3E%0A%3Cstop%20offset%3D%220.42%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.96%22%2F%3E%0A%3Cstop%20offset%3D%220.72%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.55%22%2F%3E%0A%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%0A%3C%2FradialGradient%3E%0A%3Cfilter%20id%3D%22d%22%20x%3D%22-25%25%22%20y%3D%22-25%25%22%20width%3D%22150%25%22%20height%3D%22150%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.0075%22%20numOctaves%3D%223%22%20seed%3D%2217%22%20result%3D%22t%22%2F%3E%0A%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20in2%3D%22t%22%20scale%3D%22105%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D%224%22%2F%3E%0A%3C%2Ffilter%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22url%28%23r%29%22%20filter%3D%22url%28%23d%29%22%2F%3E%0A%3C%2Fsvg%3E");
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  }
+  #deep-sea-bg .b1{
+    left:-20%;top:-24%;width:72vmax;height:72vmax;
+    background:radial-gradient(circle at 42% 44%,rgba(244,252,253,.92) 0%,rgba(228,244,248,.42) 38%,rgba(185,216,227,.08) 62%,rgba(185,216,227,0) 80%);
+    animation:dsFlowA 34s linear infinite;
+  }
+  #deep-sea-bg .b2{
+    right:-24%;top:4%;width:66vmax;height:66vmax;
+    background:radial-gradient(circle at 55% 45%,rgba(41,111,130,.32) 0%,rgba(41,111,130,.18) 40%,rgba(41,111,130,.045) 64%,rgba(45,116,134,0) 80%);
+    animation:dsFlowB 43s linear -12s infinite;
+  }
+  #deep-sea-bg .b3{
+    left:6%;bottom:-30%;width:80vmax;height:80vmax;
+    background:radial-gradient(circle at 45% 50%,rgba(31,54,96,.32) 0%,rgba(31,54,96,.15) 40%,rgba(31,54,96,.035) 64%,rgba(38,59,104,0) 80%);
+    animation:dsFlowC 39s linear -21s infinite;
+  }
+  #deep-sea-bg .b4{
+    right:-14%;bottom:-22%;width:62vmax;height:62vmax;
+    background:radial-gradient(circle at 48% 48%,rgba(130,127,173,.15) 0%,rgba(130,127,173,.06) 42%,rgba(130,127,173,.015) 66%,rgba(130,127,173,0) 82%);
+    animation:dsFlowD 31s linear -7s infinite;
+  }
+  #deep-sea-bg .b5{
+    left:30%;top:12%;width:46vmax;height:46vmax;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.88) 0%,rgba(255,255,255,.34) 40%,rgba(255,255,255,.07) 64%,rgba(255,255,255,0) 80%);
+    animation:dsFlowE 27s ease-in-out -9s infinite;
+  }
+  #deep-sea-bg .b6{
+    left:-12%;top:26%;width:58vmax;height:58vmax;
+    background:radial-gradient(circle at 46% 46%,rgba(185,216,227,.48) 0%,rgba(185,216,227,.20) 42%,rgba(185,216,227,.05) 66%,rgba(185,216,227,0) 80%);
+    animation:dsFlowF 47s linear -30s infinite;
+  }
+  #deep-sea-bg .b7{
+    right:16%;top:38%;width:48vmax;height:48vmax;
+    background:radial-gradient(circle at 52% 48%,rgba(41,111,130,.36) 0%,rgba(41,111,130,.17) 44%,rgba(41,111,130,.045) 68%,rgba(45,116,134,0) 82%);
+    animation:dsFlowG 37s linear -17s infinite;
+  }
+
+  /* ---- 3. 流体薄层：被拉长的有机体，慢速旋转与横向穿行 ---- */
+  #deep-sea-bg .ds-sheet{
+    position:absolute;display:block;pointer-events:none;will-change:transform;
+    -webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 2%,rgba(0,0,0,.66) 38%,rgba(0,0,0,.22) 68%,transparent 100%);
+    mask-image:radial-gradient(ellipse at 50% 50%,#000 2%,rgba(0,0,0,.66) 38%,rgba(0,0,0,.22) 68%,transparent 100%);
+  }
+  #deep-sea-bg .s1{
+    left:-16%;top:2%;width:86vmax;height:56vmax;border-radius:52% 48% 40% 60% / 58% 44% 56% 42%;
+    background:linear-gradient(115deg,rgba(57,127,145,.1) 0%,rgba(185,216,227,.08) 52%,rgba(57,127,145,0) 100%);
+    animation:dsSheetA 44s linear -6s infinite;
+  }
+  #deep-sea-bg .s3{
+    left:-4%;bottom:-14%;width:94vmax;height:48vmax;border-radius:44% 56% 62% 38% / 52% 46% 54% 48%;
+    background:linear-gradient(150deg,rgba(185,216,227,.22) 0%,rgba(57,127,145,.08) 44%,rgba(57,127,145,0) 100%);
+    animation:dsSheetB 51s linear -26s infinite;
+  }
+
+  /* ---- 4. 水下光带：远景的斜向微光，极慢流动 ---- */
+  #deep-sea-bg .ds-ray{
+    position:absolute;left:-30%;top:-45%;width:170%;height:190%;pointer-events:none;
+    will-change:transform,opacity;
+    background:repeating-linear-gradient(103deg,
+      rgba(255,255,255,0) 0px,rgba(255,255,255,0) 86px,
+      rgba(255,255,255,.42) 118px,rgba(234,243,245,0) 168px,
+      rgba(185,216,227,.16) 204px,rgba(185,216,227,0) 268px);
+    -webkit-mask-image:radial-gradient(ellipse 58% 54% at 64% 14%,#000 0%,rgba(0,0,0,.5) 46%,transparent 78%);
+    mask-image:radial-gradient(ellipse 58% 54% at 64% 14%,#000 0%,rgba(0,0,0,.5) 46%,transparent 78%);
+  }
+  #deep-sea-bg .r1{opacity:.5;animation:dsRayA 63s ease-in-out -14s infinite}
+  #deep-sea-bg .r2{
+    left:-40%;top:-38%;opacity:.34;
+    transform:scaleX(-1);
+    background:repeating-linear-gradient(97deg,
+      rgba(255,255,255,0) 0px,rgba(255,255,255,0) 120px,
+      rgba(255,255,255,.34) 150px,rgba(255,255,255,0) 210px,
+      rgba(185,216,227,.12) 250px,rgba(185,216,227,0) 320px);
+    -webkit-mask-image:radial-gradient(ellipse 50% 46% at 40% 26%,#000 0%,rgba(0,0,0,.45) 48%,transparent 80%);
+    mask-image:radial-gradient(ellipse 50% 46% at 40% 26%,#000 0%,rgba(0,0,0,.45) 48%,transparent 80%);
+    animation:dsRayB 74s ease-in-out -33s infinite;
+  }
+
+  /* ---- 5. 水波折射：三层不同频率的扰动纹理，缓慢流转叠加 ---- */
+  #deep-sea-bg .ds-caustics{
+    position:absolute;inset:-20%;pointer-events:none;
+    background-repeat:no-repeat;background-position:50% 50%;
+    will-change:transform,opacity;
+  }
+  #deep-sea-bg .c1{
+    background-image:var(--ds-caustic-a);background-size:124% 124%;
+    animation:dsCausticA 31s ease-in-out -4s infinite;
+  }
+  #deep-sea-bg .c2{
+    background-image:var(--ds-caustic-b);background-size:140% 128%;
+    animation:dsCausticB 38s ease-in-out -19s infinite;
+  }
+  #deep-sea-bg .c3{
+    background-image:var(--ds-caustic-c);background-size:152% 140%;
+    animation:dsCausticC 47s ease-in-out -28s infinite;
+  }
+
+  /* ---- 6. 空间光雾：远景呼吸，明暗互相独立 ---- */
+  #deep-sea-bg .ds-fog{
+    position:absolute;display:block;border-radius:50%;pointer-events:none;
+    will-change:transform,opacity;
+  }
+  #deep-sea-bg .f1{
+    left:-16%;top:-22%;width:84vmax;height:84vmax;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.56) 0%,rgba(255,255,255,.18) 38%,rgba(255,255,255,.05) 64%,rgba(255,255,255,0) 78%);
+    animation:dsFogA 36s ease-in-out -5s infinite;
+  }
+  #deep-sea-bg .f2{
+    left:26%;top:8%;width:66vmax;height:66vmax;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.42) 0%,rgba(214,238,244,.14) 42%,rgba(255,255,255,.04) 66%,rgba(255,255,255,0) 80%);
+    animation:dsFogB 41s ease-in-out -23s infinite;
+  }
+  #deep-sea-bg .f3{
+    left:14%;bottom:-30%;width:78vmax;height:78vmax;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.48) 0%,rgba(207,234,242,.16) 42%,rgba(255,255,255,.05) 66%,rgba(255,255,255,0) 80%);
+    animation:dsFogC 33s ease-in-out -17s infinite;
+  }
+
+  /* ---- 7. 近景柔光：少量较大的半透明光团，制造前景虚焦 ---- */
+  #deep-sea-bg .ds-bokeh{
+    position:absolute;display:block;border-radius:50%;pointer-events:none;
+    will-change:transform,opacity;
+  }
+  #deep-sea-bg .k1{
+    left:8%;top:58%;width:26vmax;height:26vmax;
+    background:radial-gradient(circle,rgba(255,255,255,.44) 0%,rgba(234,243,245,.15) 45%,rgba(255,255,255,0) 74%);
+    animation:dsBokehA 21s ease-in-out -6s infinite;
+  }
+  #deep-sea-bg .k2{
+    right:6%;top:22%;width:20vmax;height:20vmax;
+    background:radial-gradient(circle,rgba(214,236,243,.34) 0%,rgba(185,216,227,.11) 46%,rgba(185,216,227,0) 76%);
+    animation:dsBokehB 27s ease-in-out -14s infinite;
+  }
+  #deep-sea-bg .k3{
+    right:22%;bottom:2%;width:30vmax;height:30vmax;
+    background:radial-gradient(circle,rgba(255,255,255,.36) 0%,rgba(210,238,245,.12) 48%,rgba(255,255,255,0) 76%);
+    animation:dsBokehC 24s ease-in-out -19s infinite;
+  }
+
+  /* ---- 8. 粒子画布：光尘由独立 JS 绘制（流场 + 螺旋 + 景深 + 拖影） ---- */
+  #deep-sea-bg .ds-particles{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    opacity:0;transition:opacity 1.6s cubic-bezier(.22,1,.36,1);
+  }
+  #deep-sea-bg .ds-particles.on{opacity:1}
+
+  /* ---- 9. 滚动事件层：涟漪 / 光斑 / 折射，全部临时生成、自然消散 ---- */
+  #deep-sea-bg .ds-events{position:absolute;inset:0;pointer-events:none}
+  #deep-sea-bg .ds-ripple{
+    position:absolute;width:var(--r,340px);height:var(--r,340px);
+    background-image:var(--ds-ripple);background-size:100% 100%;background-repeat:no-repeat;
+    opacity:0;will-change:transform,opacity;
+    animation:dsRipple 3.6s cubic-bezier(.16,.6,.24,1) forwards;
+  }
+  #deep-sea-bg .ds-flare{
+    position:absolute;width:var(--r,460px);height:var(--r,460px);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.6) 0%,rgba(207,236,243,.32) 36%,rgba(185,216,227,.12) 62%,rgba(185,216,227,0) 78%);
+    opacity:0;will-change:transform,opacity;
+    animation:dsFlare 4.8s ease-in-out forwards;
+  }
+  #deep-sea-bg .ds-refract{
+    position:absolute;width:var(--r,70vmax);height:var(--r,70vmax);
+    background-image:var(--ds-caustic-c);background-size:112% 112%;background-position:50% 50%;background-repeat:no-repeat;
+    opacity:0;will-change:transform,opacity;
+    -webkit-mask-image:radial-gradient(closest-side,#000 24%,rgba(0,0,0,.62) 58%,rgba(0,0,0,0) 100%);
+    mask-image:radial-gradient(closest-side,#000 24%,rgba(0,0,0,.62) 58%,rgba(0,0,0,0) 100%);
+    animation:dsRefract 4s ease-in-out forwards;
+  }
+
+  /* ---- 10. 收边：颗粒 + 极轻的暗角，让画面沉下去 ---- */
+  /* ---- 10. 冰川白薄雾：统一色域、提亮通透感，保证正文对比度 ---- */
+  #deep-sea-bg .ds-veil{
+    position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,
+      rgba(250,253,254,.3) 0%,rgba(250,253,254,.2) 34%,
+      rgba(248,252,253,.12) 68%,rgba(246,251,252,.07) 100%);
+  }
+  #deep-sea-bg .ds-grain{
+    position:absolute;inset:0;pointer-events:none;opacity:.032;
+    background-repeat:repeat;background-size:180px 180px;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22180%22%20viewBox%3D%220%200%20180%20180%22%3E%0A%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.82%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3C%2Ffilter%3E%0A%3Crect%20width%3D%22180%22%20height%3D%22180%22%20filter%3D%22url%28%23n%29%22%2F%3E%0A%3C%2Fsvg%3E");
+  }
+  #deep-sea-bg .ds-vignette{
+    position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(120% 92% at 50% 40%,rgba(17,28,50,0) 54%,rgba(17,28,50,.045) 100%),
+      linear-gradient(180deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,0) 24%);
+  }
+
+  /* =========================================================
+     关键帧：全部为闭环（0% 与 100% 同态），无接缝、无跳变
+     ========================================================= */
+  @keyframes dsFlowA{
+    0%,100%{transform:translate3d(-46px,-34px,0) rotate(-4deg) scale(1.04,.96)}
+    24%{transform:translate3d(44px,8px,0) rotate(3deg) scale(.95,1.09)}
+    52%{transform:translate3d(112px,84px,0) rotate(-2deg) scale(1.11,.93)}
+    76%{transform:translate3d(8px,124px,0) rotate(6deg) scale(.99,1.05)}
+  }
+  @keyframes dsFlowB{
+    0%,100%{transform:translate3d(66px,-38px,0) rotate(-5deg) scale(1.07,.94)}
+    26%{transform:translate3d(-34px,26px,0) rotate(6deg) scale(.93,1.12)}
+    54%{transform:translate3d(-118px,96px,0) rotate(-3deg) scale(1.12,.9)}
+    78%{transform:translate3d(28px,104px,0) rotate(8deg) scale(1.02,.98)}
+  }
+  @keyframes dsFlowC{
+    0%,100%{transform:translate3d(-104px,70px,0) rotate(5deg) scale(.95,1.07)}
+    28%{transform:translate3d(18px,18px,0) rotate(-6deg) scale(1.08,.94)}
+    56%{transform:translate3d(96px,-84px,0) rotate(8deg) scale(1.14,.88)}
+    80%{transform:translate3d(-24px,-126px,0) rotate(-4deg) scale(1.01,1.02)}
+  }
+  @keyframes dsFlowD{
+    0%,100%{transform:translate3d(84px,54px,0) rotate(7deg) scale(1,.93)}
+    30%{transform:translate3d(6px,-22px,0) rotate(-5deg) scale(.94,1.12)}
+    58%{transform:translate3d(-96px,-86px,0) rotate(4deg) scale(1.1,.96)}
+    82%{transform:translate3d(-32px,42px,0) rotate(-8deg) scale(1.05,1.01)}
+  }
+  @keyframes dsFlowE{
+    0%,100%{transform:translate3d(-54px,36px,0) scale(.88,1.02);opacity:.5}
+    34%{transform:translate3d(52px,-30px,0) scale(1.14,.92);opacity:.86}
+    66%{transform:translate3d(6px,-96px,0) scale(1.02,1.12);opacity:.64}
+  }
+  @keyframes dsFlowF{
+    0%,100%{transform:translate3d(-66px,-76px,0) rotate(-4deg) scale(1.06,.96)}
+    32%{transform:translate3d(38px,-10px,0) rotate(5deg) scale(.96,1.08)}
+    62%{transform:translate3d(92px,72px,0) rotate(8deg) scale(1.12,.92)}
+    86%{transform:translate3d(136px,-46px,0) rotate(-7deg) scale(1.09,.94)}
+  }
+  @keyframes dsFlowG{
+    0%,100%{transform:translate3d(44px,96px,0) rotate(6deg) scale(1.06,.94)}
+    28%{transform:translate3d(8px,10px,0) rotate(-4deg) scale(.94,1.1)}
+    60%{transform:translate3d(-92px,-72px,0) rotate(-8deg) scale(.91,1.09)}
+    84%{transform:translate3d(62px,-118px,0) rotate(9deg) scale(1.05,1)}
+  }
+  @keyframes dsSheetA{
+    0%,100%{transform:translate3d(-84px,44px,0) rotate(-3deg) scale(1,1)}
+    30%{transform:translate3d(10px,-16px,0) rotate(2deg) scale(1.06,.96)}
+    64%{transform:translate3d(104px,-74px,0) rotate(5deg) scale(.94,1.05)}
+    85%{transform:translate3d(-124px,-36px,0) rotate(-2deg) scale(1.02,1)}
+  }
+  @keyframes dsSheetB{
+    0%,100%{transform:translate3d(-76px,-26px,0) rotate(-2deg) scale(1,1)}
+    33%{transform:translate3d(22px,32px,0) rotate(3deg) scale(.96,1.05)}
+    66%{transform:translate3d(88px,58px,0) rotate(4deg) scale(1.07,.95)}
+    88%{transform:translate3d(-44px,-96px,0) rotate(-4deg) scale(1.01,1.02)}
+  }
+  @keyframes dsCausticA{
+    0%,100%{transform:translate3d(0,0,0) rotate(0deg) scale(1);opacity:.14}
+    32%{transform:translate3d(-116px,84px,0) rotate(3deg) scale(1.06);opacity:.2}
+    68%{transform:translate3d(94px,-104px,0) rotate(-2deg) scale(.97);opacity:.12}
+  }
+  @keyframes dsCausticB{
+    0%,100%{transform:translate3d(56px,-54px,0) rotate(0deg) scale(1.02);opacity:.11}
+    38%{transform:translate3d(-84px,104px,0) rotate(-3deg) scale(.97);opacity:.17}
+    72%{transform:translate3d(104px,44px,0) rotate(2deg) scale(1.05);opacity:.1}
+  }
+  @keyframes dsCausticC{
+    0%,100%{transform:translate3d(-40px,20px,0) rotate(-1deg) scale(1.04);opacity:.08}
+    45%{transform:translate3d(72px,-62px,0) rotate(2deg) scale(1.12);opacity:.13}
+    75%{transform:translate3d(-64px,-14px,0) rotate(-2deg) scale(.98);opacity:.07}
+  }
+  @keyframes dsRayA{
+    0%,100%{transform:translate3d(-60px,0,0) rotate(0deg);opacity:.46}
+    46%{transform:translate3d(64px,-36px,0) rotate(2deg);opacity:.62}
+    78%{transform:translate3d(96px,24px,0) rotate(1deg);opacity:.5}
+  }
+  @keyframes dsRayB{
+    0%,100%{transform:scaleX(-1) translate3d(-40px,10px,0) rotate(0deg);opacity:.3}
+    50%{transform:scaleX(-1) translate3d(52px,-30px,0) rotate(-2deg);opacity:.44}
+    80%{transform:scaleX(-1) translate3d(84px,18px,0) rotate(-1deg);opacity:.34}
+  }
+  @keyframes dsFogA{
+    0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.44}
+    44%{transform:translate3d(112px,-84px,0) scale(1.13);opacity:.7}
+    76%{transform:translate3d(-72px,74px,0) scale(.95);opacity:.5}
+  }
+  @keyframes dsFogB{
+    0%,100%{transform:translate3d(30px,20px,0) scale(.94);opacity:.3}
+    40%{transform:translate3d(-72px,-56px,0) scale(1.12);opacity:.52}
+    72%{transform:translate3d(-96px,58px,0) scale(1.04);opacity:.4}
+  }
+  @keyframes dsFogC{
+    0%,100%{transform:translate3d(64px,54px,0) scale(.98);opacity:.42}
+    50%{transform:translate3d(-96px,-104px,0) scale(1.15);opacity:.66}
+    80%{transform:translate3d(44px,96px,0) scale(1.02);opacity:.5}
+  }
+  @keyframes dsBokehA{
+    0%,100%{transform:translate3d(-10px,26px,0) scale(.92);opacity:.34}
+    46%{transform:translate3d(46px,-34px,0) scale(1.08);opacity:.58}
+    78%{transform:translate3d(20px,-70px,0) scale(1);opacity:.42}
+  }
+  @keyframes dsBokehB{
+    0%,100%{transform:translate3d(18px,10px,0) scale(1);opacity:.3}
+    52%{transform:translate3d(-42px,46px,0) scale(1.12);opacity:.5}
+    80%{transform:translate3d(-16px,-24px,0) scale(.96);opacity:.36}
+  }
+  @keyframes dsBokehC{
+    0%,100%{transform:translate3d(30px,-16px,0) scale(1.02);opacity:.28}
+    44%{transform:translate3d(-38px,-58px,0) scale(.92);opacity:.46}
+    76%{transform:translate3d(-64px,10px,0) scale(1.08);opacity:.34}
+  }
+  /* 涟漪：扩散 + 变形 + 旋转 + 淡出，一次完成 */
+  @keyframes dsRipple{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.22) rotate(var(--rot,0deg))}
+    18%{opacity:var(--o,.26)}
+    62%{opacity:calc(var(--o,.26) * .55)}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.55) rotate(calc(var(--rot,0deg) + 14deg))}
+  }
+  @keyframes dsFlare{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.66)}
+    28%{opacity:.46}
+    62%{opacity:.32}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.34)}
+  }
+  @keyframes dsRefract{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+    34%{opacity:.26}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.1) rotate(2deg)}
+  }
+
+  /* ---- 窄屏降载：减少层数与滤镜强度，保留核心动态 ---- */
+  @media (max-width:768px){
+    #deep-sea-bg .b4,#deep-sea-bg .b7,#deep-sea-bg .c3,#deep-sea-bg .r2,#deep-sea-bg .k3{display:none}
+    #deep-sea-bg .c1{opacity:.34}
+    #deep-sea-bg .c2{opacity:.26}
+    #deep-sea-bg .ds-ray{opacity:.24}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #deep-sea-bg .ds-particles{opacity:1}
+    #deep-sea-bg .ds-vignette{opacity:.9}
+  }
+
   /* 滚动条美化：细条低饱和 */
   ::-webkit-scrollbar{width:10px;height:10px}
   ::-webkit-scrollbar-track{background:transparent}
@@ -287,26 +658,12 @@
   .nav-arrow:active{transform:translateY(0) scale(.92)}
   .viewport{position:relative;height:400px;flex:1;overflow:hidden;touch-action:none;cursor:grab}
   .viewport:active{cursor:grabbing}
-  /* 两端渐变淡出提示 */
-  .viewport::before,.viewport::after{
-    content:"";position:absolute;top:0;bottom:0;width:64px;z-index:110;pointer-events:none;
+  /* 卡片层两端用遮罩淡出，替代固定底色遮罩，避免与新背景产生色带 */
+  .track{
+    position:absolute;inset:0;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 56px,#000 calc(100% - 56px),transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 56px,#000 calc(100% - 56px),transparent 100%);
   }
-  .viewport::before{left:0;background:linear-gradient(90deg, var(--bg-primary) 0%, transparent 100%)}
-  .viewport::after{right:0;background:linear-gradient(-90deg, var(--bg-primary) 0%, transparent 100%)}
-  /* 悬停时两侧半透明箭头提示 */
-  .viewport .hint-arrow{
-    position:absolute;top:50%;transform:translateY(-50%);z-index:130;
-    width:40px;height:40px;border-radius:50%;border:none;
-    background:rgba(255,255,255,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    color:var(--text-primary);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    box-shadow:var(--shadow-sm);opacity:0;pointer-events:none;
-    transition:opacity var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
-  }
-  .viewport .hint-arrow:hover{background:var(--accent);color:#fff}
-  .viewport .hint-arrow.left{left:14px}
-  .viewport .hint-arrow.right{right:14px}
-  .viewport:hover .hint-arrow{opacity:1;pointer-events:auto}
-  .track{position:absolute;inset:0}
   .card{
     position:absolute;top:50%;left:50%;width:280px;margin-left:-140px;
     border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;
@@ -449,6 +806,7 @@
   /* ---------- 动效纪律：尊重「减少动态」偏好，关闭一切无限/大幅动画 ---------- */
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+    #deep-sea-bg .ds-blob,#deep-sea-bg .ds-sheet,#deep-sea-bg .ds-caustics,#deep-sea-bg .ds-fog{animation:none !important}
     .reveal{opacity:1;transform:none}
   }
 
@@ -485,6 +843,53 @@
 </style>
 </head>
 <body>
+
+<!-- ===== DEEP SEA DREAM 纯背景层（不参与布局与交互） ===== -->
+<div id="deep-sea-bg" aria-hidden="true">
+  <div class="ds-base"></div>
+
+  <!-- 远景：光雾 / 光带 / 大尺度流层（视差最小） -->
+  <div class="ds-layer ds-far">
+    <div class="ds-fog f1"></div>
+    <div class="ds-fog f2"></div>
+    <div class="ds-fog f3"></div>
+    <div class="ds-ray r1"></div>
+    <div class="ds-ray r2"></div>
+    <div class="ds-sheet s1"></div>
+  </div>
+
+  <!-- 中景：流体色团 / 水波折射（视差适中；色团可被滚动事件扰动） -->
+  <div class="ds-layer ds-mid">
+    <div class="ds-orb"><div class="ds-blob b1"></div></div>
+    <div class="ds-orb"><div class="ds-blob b2"></div></div>
+    <div class="ds-orb"><div class="ds-blob b3"></div></div>
+    <div class="ds-orb"><div class="ds-blob b4"></div></div>
+    <div class="ds-orb"><div class="ds-blob b5"></div></div>
+    <div class="ds-orb"><div class="ds-blob b6"></div></div>
+    <div class="ds-orb"><div class="ds-blob b7"></div></div>
+    <div class="ds-sheet s3"></div>
+    <div class="ds-caustics c1"></div>
+    <div class="ds-caustics c2"></div>
+    <div class="ds-caustics c3"></div>
+  </div>
+
+  <!-- 冰川白薄雾：位于中景之上、光尘之下 -->
+  <div class="ds-veil"></div>
+
+  <!-- 近景：漂浮光尘粒子 / 前景柔光（视差最明显） -->
+  <div class="ds-layer ds-near">
+    <canvas class="ds-particles" id="dsParticles" width="1600" height="900"></canvas>
+    <div class="ds-bokeh k1"></div>
+    <div class="ds-bokeh k2"></div>
+    <div class="ds-bokeh k3"></div>
+  </div>
+
+  <!-- 滚动事件层：涟漪 / 光斑 / 折射，临时元素由 JS 注入 -->
+  <div class="ds-events" id="dsEvents"></div>
+
+  <div class="ds-vignette"></div>
+  <div class="ds-grain"></div>
+</div>
 
 <!-- ===== 开屏层（3D 流体粒子 · 无缝融入首页） ===== -->
 <div id="splash" aria-hidden="true">
@@ -884,10 +1289,7 @@
       </div>
       <div class="carousel">
         <button class="nav-arrow prev" aria-label="上一个">‹</button>
-        <div class="viewport"><div class="track"></div>
-          <button class="hint-arrow left" type="button" aria-label="向左滑动">‹</button>
-          <button class="hint-arrow right" type="button" aria-label="向右滑动">›</button>
-        </div>
+        <div class="viewport"><div class="track"></div></div>
         <button class="nav-arrow next" aria-label="下一个">›</button>
       </div>
       <div class="dots"></div>`;
@@ -897,8 +1299,6 @@
     const track = section.querySelector(".track");
     const prevBtn = section.querySelector(".prev");
     const nextBtn = section.querySelector(".next");
-    const hintLeft = section.querySelector(".hint-arrow.left");
-    const hintRight = section.querySelector(".hint-arrow.right");
     const dotsWrap = section.querySelector(".dots");
     const spacing = window.innerWidth < 520 ? 150 : 200;
 
@@ -1000,8 +1400,6 @@
 
     prevBtn.addEventListener("click", ()=> go(Math.round(pos) - 1));
     nextBtn.addEventListener("click", ()=> go(Math.round(pos) + 1));
-    hintLeft.addEventListener("click", ()=> go(Math.round(pos) - 1));
-    hintRight.addEventListener("click", ()=> go(Math.round(pos) + 1));
     // 滚轮横向滚动（带节流，累积触发一次跳转）
     let wheelAcc = 0, wheelTimer = null;
     viewport.addEventListener("wheel", e=>{
@@ -1772,6 +2170,393 @@
         revealNow();
       });
     }
+  })();
+
+  // ============================================================
+  //  DEEP SEA DREAM · 背景动态系统（独立模块）
+  //  只访问 #deep-sea-bg 内部节点，不改动页面任何其他结构与交互。
+  //  ① 远景/中景/近景差速视差
+  //  ② 滚动随机事件：涟漪 / 光斑 / 色团扰动 / 水波折射 / 粒子涌流
+  //  ③ Canvas 光尘：不规则流场漂移 + 螺旋 + 景深 + 滚动拖影
+  //  统一 rAF 调度；后台标签暂停；prefers-reduced-motion 降级为静态一帧。
+  // ============================================================
+  (function(){
+    const bg = document.getElementById("deep-sea-bg");
+    if(!bg) return;
+
+    const canvas = document.getElementById("dsParticles");
+    const eventLayer = document.getElementById("dsEvents");
+    const mqReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    const reduceMotion = !!(mqReduce && mqReduce.matches);
+
+    const rnd = function(a, b){ return a + Math.random() * (b - a); };
+    const clamp = function(v, a, b){ return v < a ? a : (v > b ? b : v); };
+    const nowMs = function(){ return performance.now(); };
+
+    const layers = [
+      { el: bg.querySelector(".ds-far"),  k: 0.42, max: 12, cur: 0 },
+      { el: bg.querySelector(".ds-mid"),  k: 1.05, max: 28, cur: 0 },
+      { el: bg.querySelector(".ds-near"), k: 1.90, max: 46, cur: 0 }
+    ].filter(function(l){ return !!l.el; });
+
+    const orbs = [].slice.call(bg.querySelectorAll(".ds-orb")).map(function(el){
+      return { el:el, x:0, y:0, s:1, r:0, tx:0, ty:0, ts:1, tr:0, dirty:false, timer:0 };
+    });
+
+    /* ---------------- 光尘粒子系统 ---------------- */
+    const PS = (function(){
+      if(!canvas) return null;
+      const ctx = canvas.getContext("2d", { alpha: true });
+      if(!ctx) return null;
+
+      // 冰川白为主，少量浅蓝 / 浅青 / 灰紫，深色粒子只用极低透明度
+      const COLORS = ["#ffffff", "#ffffff", "#f2fbff", "#dff2f8", "#c9e7f0", "#b6dbe7", "#d6d5ef"];
+
+      function hexa(hex, a){
+        const n = parseInt(hex.slice(1), 16);
+        return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+      }
+
+      // 预烘焙光点精灵：避免逐帧创建渐变对象
+      const sprites = COLORS.map(function(hex){
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d");
+        const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grd.addColorStop(0, hexa(hex, 1));
+        grd.addColorStop(0.16, hexa(hex, 0.88));
+        grd.addColorStop(0.44, hexa(hex, 0.3));
+        grd.addColorStop(1, hexa(hex, 0));
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 64, 64);
+        return c;
+      });
+
+      let W = 0, H = 0, dots = [], gustX = 0, gustY = 0, ready = false;
+
+      function build(){
+        W = canvas.clientWidth || window.innerWidth;
+        H = canvas.clientHeight || window.innerHeight;
+        // 像素预算：按可视面积自适应采样率，避免高分屏整屏纹理过大
+        const dpr = Math.max(0.7, Math.min(window.devicePixelRatio || 1, Math.sqrt(1500000 / Math.max(1, W * H)), 2));
+        canvas.width = Math.max(1, Math.round(W * dpr));
+        canvas.height = Math.max(1, Math.round(H * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        const mobile = W < 768;
+        let n = Math.round(clamp((W * H) / 13500, 58, 148));
+        if(mobile) n = Math.round(n * 0.56);
+
+        dots = [];
+        for(let i = 0; i < n; i++){
+          const d = Math.pow(Math.random(), 0.85);   // 0 远 → 1 近
+          const near = d > 0.87;
+          dots.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            d: d,
+            r: near ? rnd(3.2, 7) : rnd(0.8, 1.3) + d * 1.7,
+            a: near ? rnd(0.08, 0.16) : rnd(0.34, 0.6) * (1 - d * 0.18),
+            sp: 0.22 + d * 1.1,
+            ph: Math.random() * Math.PI * 2,
+            ph2: Math.random() * Math.PI * 2,
+            spiral: Math.random() < 0.13,
+            spark: Math.random() < 0.09,
+            tw: Math.random() * Math.PI * 2,
+            spr: (Math.random() * sprites.length) | 0
+          });
+        }
+        ready = true;
+      }
+
+      function step(t, energy, k){
+        if(!ready) build();
+        const ts = t * 0.001;
+        // 用极短残影模拟水流拖尾：静止时几乎无痕，快速滚动时略微加长
+        const fade = clamp(0.36 - energy * 0.2, 0.12, 0.4);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "rgba(0,0,0," + fade.toFixed(3) + ")";
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = "source-over";
+
+        for(let i = 0; i < dots.length; i++){
+          const p = dots[i];
+          // 不规则流场：两组合成波 + 独立相位，方向彼此交叉，不出现统一朝向
+          const fx = Math.sin(p.y * 0.0018 + ts * 0.17 + p.ph) + Math.cos(p.x * 0.0012 - ts * 0.11 + p.ph2);
+          const fy = Math.cos(p.x * 0.0016 - ts * 0.14 + p.ph * 1.3) + Math.sin(p.y * 0.0022 + ts * 0.09 + p.ph2);
+
+          let vx = fx * 0.4 * p.sp + 0.05;
+          let vy = fy * 0.32 * p.sp - 0.085 * p.sp;
+
+          if(p.spiral){
+            const ang = ts * 0.16 * p.sp + p.ph;
+            vx += Math.cos(ang) * 0.62 * p.sp;
+            vy += Math.sin(ang) * 0.62 * p.sp;
+          }
+
+          const gw = 0.35 + p.d * 1.5;
+          vx += gustX * gw;
+          vy += gustY * gw;
+
+          p.x += vx * k;
+          p.y += vy * k;
+
+          if(p.x < -30) p.x = W + 30; else if(p.x > W + 30) p.x = -30;
+          if(p.y < -30) p.y = H + 30; else if(p.y > H + 30) p.y = -30;
+
+          const boost = p.spark ? 1.45 : 1;
+          const alpha = clamp(p.a * boost * (0.72 + 0.28 * Math.sin(ts * 0.55 + p.tw)) * (1 + energy * 0.3), 0, 0.85);
+          const size = p.r * (p.d > 0.87 ? 3.8 : 4.6) * (p.spark ? 1.25 : 1);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(sprites[p.spr], p.x - size * 0.5, p.y - size * 0.5, size, size);
+        }
+        ctx.globalAlpha = 1;
+
+        gustX *= 0.94;
+        gustY *= 0.94;
+        if(Math.abs(gustX) < 0.002) gustX = 0;
+        if(Math.abs(gustY) < 0.002) gustY = 0;
+      }
+
+      return {
+        boot: function(){
+          if(!ready) build();
+          canvas.classList.add("on");
+        },
+        step: step,
+        gust: function(x, y){ gustX += x; gustY += y; },
+        resize: function(){
+          const w = canvas.clientWidth, h = canvas.clientHeight;
+          if(Math.abs(w - W) < 2 && Math.abs(h - H) < 2) return;
+          // 移动端地址栏伸缩只带来高度微变：不重建，避免光尘整体复位
+          if(Math.abs(w - W) < 2 && Math.abs(h - H) < H * 0.25) return;
+          build();
+        },
+        still: function(){
+          build();
+          ctx.globalCompositeOperation = "source-over";
+          for(let i = 0; i < dots.length; i++){
+            const p = dots[i];
+            const size = p.r * (p.d > 0.87 ? 3.8 : 4.6) * (p.spark ? 1.25 : 1);
+            ctx.globalAlpha = p.a * (p.spark ? 1.4 : 1);
+            ctx.drawImage(sprites[p.spr], p.x - size * 0.5, p.y - size * 0.5, size, size);
+          }
+          ctx.globalAlpha = 1;
+          canvas.classList.add("on");
+        }
+      };
+    })();
+
+    /* ---------------- 滚动事件 ---------------- */
+    function spot(){
+      return { x: rnd(0.06, 0.94) * window.innerWidth, y: rnd(0.1, 0.95) * window.innerHeight };
+    }
+
+    function ripple(e){
+      const n = Math.random() < 0.35 ? 2 : 1;
+      for(let i = 0; i < n; i++){
+        const s = spot();
+        const el = document.createElement("i");
+        el.className = "ds-ripple";
+        el.style.left = s.x.toFixed(0) + "px";
+        el.style.top = s.y.toFixed(0) + "px";
+        el.style.setProperty("--r", (rnd(240, 560) * (0.82 + e * 0.4)).toFixed(0) + "px");
+        el.style.setProperty("--o", rnd(0.2, 0.34).toFixed(2));
+        el.style.setProperty("--rot", rnd(-28, 28).toFixed(1) + "deg");
+        el.style.animationDuration = rnd(3000, 4600).toFixed(0) + "ms";
+        el.addEventListener("animationend", function(){ el.remove(); });
+        eventLayer.appendChild(el);
+        setTimeout(function(){ if(el.isConnected) el.remove(); }, 5600);
+      }
+    }
+
+    function flare(e){
+      const s = spot();
+      const el = document.createElement("i");
+      el.className = "ds-flare";
+      el.style.left = s.x.toFixed(0) + "px";
+      el.style.top = s.y.toFixed(0) + "px";
+      el.style.setProperty("--r", rnd(320, 720).toFixed(0) + "px");
+      el.style.animationDuration = rnd(4200, 6200).toFixed(0) + "ms";
+      el.addEventListener("animationend", function(){ el.remove(); });
+      eventLayer.appendChild(el);
+      setTimeout(function(){ if(el.isConnected) el.remove(); }, 7200);
+    }
+
+    function refract(){
+      const s = spot();
+      const el = document.createElement("i");
+      el.className = "ds-refract";
+      el.style.left = s.x.toFixed(0) + "px";
+      el.style.top = s.y.toFixed(0) + "px";
+      el.style.setProperty("--r", rnd(64, 112).toFixed(0) + "vmax");
+      el.style.animationDuration = rnd(3400, 4600).toFixed(0) + "ms";
+      el.addEventListener("animationend", function(){ el.remove(); });
+      eventLayer.appendChild(el);
+      setTimeout(function(){ if(el.isConnected) el.remove(); }, 5400);
+    }
+
+    function disturb(e){
+      const pool = orbs.slice();
+      for(let i = pool.length - 1; i > 0; i--){
+        const j = (Math.random() * (i + 1)) | 0;
+        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      const count = Math.random() < 0.4 ? 2 : 1;
+      for(let i = 0; i < count; i++){
+        const o = pool[i];
+        if(!o) break;
+        const dir = Math.random() * Math.PI * 2;
+        const amp = (22 + Math.random() * 46) * (0.75 + e * 0.6);
+        o.tx = Math.cos(dir) * amp;
+        o.ty = Math.sin(dir) * amp * 0.72;
+        o.ts = 1 + rnd(-0.03, 0.07);
+        o.tr = rnd(-3.6, 3.6);
+        o.dirty = true;
+        clearTimeout(o.timer);
+        o.timer = setTimeout(function(){
+          o.tx = 0; o.ty = 0; o.ts = 1; o.tr = 0; o.dirty = true;
+        }, rnd(1200, 2600));
+      }
+    }
+
+    function fire(e){
+      const kinds = ["ripple", "glow", "orb", "refract", "dust"];
+      const r = Math.random();
+      let pick;
+      if(r < 0.26) pick = "glow";
+      else if(r < 0.5) pick = "ripple";
+      else if(r < 0.7) pick = "orb";
+      else if(r < 0.84) pick = "refract";
+      else pick = "dust";
+
+      run(pick, e);
+
+      // 随机组合：约三成概率再叠一种，坐标与时机错开，避免同时轰炸
+      if(Math.random() < 0.28 + e * 0.22){
+        const extra = kinds[(Math.random() * kinds.length) | 0];
+        if(extra !== pick){
+          setTimeout(function(){ run(extra, e); }, rnd(200, 620));
+        }
+      }
+    }
+
+    function run(kind, e){
+      if(kind === "ripple") ripple(e);
+      else if(kind === "glow") flare(e);
+      else if(kind === "orb") disturb(e);
+      else if(kind === "refract") refract();
+      else if(kind === "dust" && PS){
+        const sx = vel < 0 ? 1 : -1;
+        PS.gust(rnd(-0.6, 0.6), sx * rnd(0.7, 2.4) * (0.6 + e));
+      }
+    }
+
+    /* ---------------- 主循环 ---------------- */
+    let raf = 0, prev = 0, lastY = window.pageYOffset || 0;
+    let vel = 0, energy = 0, lastScrollAt = 0, lastEventAt = -1e9, gap = 900, booted = false;
+
+    function updateOrbs(){
+      for(let i = 0; i < orbs.length; i++){
+        const o = orbs[i];
+        if(!o.dirty) continue;
+        o.x += (o.tx - o.x) * 0.055;
+        o.y += (o.ty - o.y) * 0.055;
+        o.s += (o.ts - o.s) * 0.055;
+        o.r += (o.tr - o.r) * 0.055;
+
+        if(Math.abs(o.tx - o.x) < 0.3 && Math.abs(o.ty - o.y) < 0.3 &&
+           Math.abs(o.ts - o.s) < 0.003 && Math.abs(o.tr - o.r) < 0.06){
+          o.x = o.tx; o.y = o.ty; o.s = o.ts; o.r = o.tr;
+          o.dirty = false;
+          if(o.tx === 0 && o.ty === 0 && o.ts === 1 && o.tr === 0){
+            o.el.style.transform = "";
+            continue;
+          }
+        }
+        o.el.style.transform = "translate3d(" + o.x.toFixed(2) + "px," + o.y.toFixed(2) + "px,0) rotate(" + o.r.toFixed(2) + "deg) scale(" + o.s.toFixed(4) + ")";
+      }
+    }
+
+    function frame(t){
+      raf = requestAnimationFrame(frame);
+      if(!prev) prev = t;
+      let dt = t - prev;
+      prev = t;
+      if(dt > 48) dt = 48;
+      const k = dt / 16.667;
+
+      const y = window.pageYOffset;
+      const dy = y - lastY;
+      lastY = y;
+
+      // 平滑滚动速度 → 扰动强度（不按滚动距离硬切换）
+      const inst = dy / Math.max(0.35, k);
+      vel += (inst - vel) * 0.13;
+      if(Math.abs(vel) < 0.04) vel = 0;
+
+      const target = clamp(Math.abs(vel) / 26, 0, 1);
+      energy += (target - energy) * (target > energy ? 0.18 : 0.05);
+
+      // 三层差速视差：速度驱动，停止后缓慢归零
+      for(let i = 0; i < layers.length; i++){
+        const l = layers[i];
+        const off = clamp(-vel * l.k, -l.max, l.max);
+        l.cur += (off - l.cur) * 0.1;
+        if(Math.abs(off) < 0.02 && Math.abs(l.cur) < 0.02){
+          if(l.cur !== 0){ l.cur = 0; l.el.style.transform = ""; }
+        } else {
+          l.el.style.transform = "translate3d(0," + l.cur.toFixed(2) + "px,0)";
+        }
+      }
+
+      updateOrbs();
+
+      // 开屏期间不绘制背景，把 GPU 留给开屏动画；溶解后无缝接管
+      if(document.body.classList.contains("intro")) return;
+
+      if(PS && !booted){ PS.boot(); booted = true; }
+      if(PS) PS.step(t, energy, k);
+
+      // 随机事件：仅在真实滚动中触发，按强度缩短冷却，且各自独立完成
+      if((t - lastScrollAt) < 300 && energy > 0.05 && (t - lastEventAt) > gap){
+        fire(energy);
+        lastEventAt = t;
+        gap = clamp(940 - energy * 400 + Math.random() * 540, 420, 1500);
+      }
+    }
+
+    function start(){
+      if(raf) return;
+      prev = 0;
+      lastY = window.pageYOffset;
+      raf = requestAnimationFrame(frame);
+    }
+    function stop(){
+      if(raf){ cancelAnimationFrame(raf); raf = 0; }
+    }
+
+    /* ---------------- 降级：尊重「减少动态」 ---------------- */
+    if(reduceMotion){
+      if(PS) PS.still();
+      return;
+    }
+
+    window.addEventListener("scroll", function(){ lastScrollAt = nowMs(); }, { passive: true });
+
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden) stop();
+      else start();
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener("resize", function(){
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function(){ if(PS) PS.resize(); }, 220);
+    }, { passive: true });
+
+    start();
   })();
 </script>
 </body>
