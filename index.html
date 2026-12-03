@@ -356,19 +356,72 @@
   /* 溶解态：底色转透明，露出真实首页；粒子层保持渲染，浮于内容之上 */
   #splash.dissolve{background-color:rgba(238,244,244,0);pointer-events:none}
   #splash canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  /* 右上角 SKIP 跳过入口（浅底适配：深灰描边） */
-  #splash .sp-skip{
-    position:absolute;top:26px;right:28px;z-index:10;
-    padding:9px 20px;border-radius:999px;border:1px solid var(--border-strong);
-    background:rgba(255,255,255,.55);color:var(--text-secondary);
-    font-size:13px;letter-spacing:.14em;cursor:pointer;font-family:inherit;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),opacity .4s var(--ease);
+  /* ---------- 开屏文字层（片头感：印章落定 → 标题基线切入 → 时间码走字 → 副标） ---------- */
+  #splash .sp-stage{
+    position:absolute;inset:0;z-index:5;isolation:isolate;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:20px;padding:0 24px;text-align:center;pointer-events:none;
+    will-change:transform,opacity;
   }
-  #splash .sp-skip:hover{background:#fff;color:var(--text-primary);border-color:var(--accent)}
-  #splash .sp-skip:active{transform:scale(.96)}
+  /* 文字底下的一层极淡纸光：让细字从粒子云里读得出来，不遮挡画面 */
+  #splash .sp-stage::before{
+    content:"";position:absolute;z-index:-1;
+    width:min(720px,86vw);height:min(320px,46vh);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(248,251,252,.86),rgba(248,251,252,.52) 56%,rgba(248,251,252,0) 100%);
+    filter:blur(8px);
+  }
+  /* 方形印章：极细描边 + 半透明白底，轻微落定 */
+  #splash .sp-seal{
+    width:64px;height:64px;flex:none;border-radius:3px;
+    border:1px solid rgba(74,108,140,.42);
+    background:rgba(255,255,255,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-serif);font-size:33px;line-height:1;color:var(--accent-strong);
+    opacity:0;transform:scale(1.12);
+  }
+  /* 标题遮罩：overflow hidden → 从基线下方切出 */
+  #splash .sp-mask{overflow:hidden;padding:0 .1em}
+  #splash .sp-title{
+    margin:0;font-family:var(--font-serif);font-weight:500;
+    font-size:clamp(24px,6.4vw,38px);line-height:1.28;
+    letter-spacing:.32em;color:var(--text-primary);
+    white-space:nowrap;transform:translateY(110%);
+  }
+  /* 时间码（等宽走字） */
+  #splash .sp-tc{
+    display:flex;align-items:center;gap:9px;margin-top:2px;
+    font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;
+    color:rgba(70,96,120,.88);opacity:0;font-variant-numeric:tabular-nums;
+  }
+  #splash .sp-tc .sp-tc-tag{color:var(--accent-strong);opacity:0;transition:opacity .3s var(--ease)}
+  #splash .sp-tc .sp-tc-tag.on{opacity:1}
+  /* 副标 */
+  #splash .sp-sub{
+    margin:0;font-size:13px;letter-spacing:.12em;line-height:1.6;
+    color:rgba(74,104,132,.78);opacity:0;
+  }
+  /* 右下角：极简低对比 SKIP */
+  #splash .sp-skip{
+    position:absolute;right:26px;bottom:22px;z-index:10;
+    padding:6px 8px;border:0;background:none;
+    font-family:var(--font-mono);font-size:12px;letter-spacing:.24em;
+    color:rgba(58,84,108,.76);cursor:pointer;
+    /* 细白晕：压在粒子云上仍读得清，但不成框 */
+    text-shadow:0 0 10px rgba(247,251,252,.95),0 0 3px rgba(247,251,252,.95);
+    transition:color .25s var(--ease),opacity .4s var(--ease);
+    -webkit-tap-highlight-color:transparent;
+  }
+  #splash .sp-skip:hover{color:var(--accent-strong)}
   /* 溶解开始后 SKIP 淡出消失 */
   #splash.dissolve .sp-skip{opacity:0;pointer-events:none}
+  @media(max-width:520px){
+    #splash .sp-stage{gap:14px;padding:0 20px}
+    #splash .sp-seal{width:54px;height:54px;font-size:28px}
+    #splash .sp-title{font-size:24px;letter-spacing:.24em}
+    #splash .sp-sub{font-size:12px;letter-spacing:.1em}
+    #splash .sp-skip{right:18px;bottom:16px}
+  }
   @media (prefers-reduced-motion: reduce){
     #splash{display:none}
   }
@@ -824,9 +877,18 @@
 </div>
 
 <!-- ===== 开屏层（3D 流体粒子 · 无缝融入首页） ===== -->
-<div id="splash" aria-hidden="true">
-  <canvas id="splashCanvas"></canvas>
-  <button class="sp-skip" id="splashSkip" type="button">SKIP</button>
+<div id="splash">
+  <canvas id="splashCanvas" aria-hidden="true"></canvas>
+  <div class="sp-stage" aria-hidden="true">
+    <div class="sp-seal">徐</div>
+    <div class="sp-mask"><div class="sp-title">徐剑 · XUJIAN</div></div>
+    <div class="sp-tc">
+      <span class="sp-tc-num">00:00:00:00</span>
+      <span class="sp-tc-tag">· READY</span>
+    </div>
+    <p class="sp-sub">AI 漫剧与短剧视觉制作</p>
+  </div>
+  <button class="sp-skip" id="splashSkip" type="button" aria-label="跳过开屏">SKIP</button>
 </div>
 
 
@@ -1531,7 +1593,8 @@
   //        运行时只在顶点着色器里做三频 Curl 流场位移，CPU 端零逐帧计算。
   //  配色：冰川白 #D9F0F0 / 海盐蓝 #8DC7D0 / 深海青 #4E8FA9
   //        靛蓝 #536E9F / 灰紫 #B7A8D9 —— 沿丝带轨迹连续插值，无硬分界
-  //  分镜：0.00 云浮现 → 0.55 丝带延展 → 1.35 空间流动 → 2.15 融入首页 → 2.80 收尾
+  //  分镜：0.00 印章落定 → 0.22 标题切出 → 0.52 时间码走字 → 1.56 文字上移退场
+  //        → 1.72 底色溶解、首屏浮现 → 2.10 收尾卸载
   // ============================================================
   (function(){
     const splash  = document.getElementById("splash");
@@ -1567,19 +1630,19 @@
 
     // 立即揭示（降级 / 异常兜底）：底色淡出 → 卸载开屏层
     function revealNow(){
-      document.body.classList.remove("intro");
-      document.body.classList.add("ready");
-      splash.classList.add("dissolve");
+      dissolve();
       setTimeout(()=>{ releaseGPU(); if(splash.isConnected) splash.remove(); }, 700);
     }
 
     // 中段溶解：底色转透明，露出真实首页（粒子仍在流动，无切换感）
+    // 注意：intro 先留着，让首屏文字按错落动画升起后再摘掉，
+    //      否则 intro/ready 同时切换会让 Hero 与导航硬切出现。
     function dissolve(){
       if(dissolved) return;
       dissolved = true;
       splash.classList.add("dissolve");
-      document.body.classList.remove("intro");
       document.body.classList.add("ready");
+      setTimeout(()=> document.body.classList.remove("intro"), 640);
     }
 
     // 收尾：粒子已淡尽，交还纯净首页并释放 GPU
@@ -2080,19 +2143,63 @@
         renderer.render(scene, camera);
       }
 
-      // ---------- 时间轴（一镜到底 · 总 2.80s） ----------
+      // ============================================================
+      //  文字动效（0.00–2.02s）：印章落定 → 标题基线切出 → 时间码 → 副标 → 退场
+      //  与粒子同一时间轴：文字定格 0.4s 后随遮罩一起柔和淡出
+      // ============================================================
+      const stageEl = splash.querySelector(".sp-stage");
+      const sealEl  = splash.querySelector(".sp-seal");
+      const titleEl = splash.querySelector(".sp-title");
+      const tcEl    = splash.querySelector(".sp-tc");
+      const tcNum   = splash.querySelector(".sp-tc-num");
+      const tcTag   = splash.querySelector(".sp-tc-tag");
+      const subEl   = splash.querySelector(".sp-sub");
+      let textTl = null;
+
+      function playText(){
+        if(!stageEl || !titleEl) return null;
+        const p2 = n => (n < 10 ? "0" : "") + n;
+        // 时间码：0 → 576 帧（24s × 24fps）快速走字，收尾定格在 00:00:24:00
+        const clock = { f: 0 };
+        const fmt = f => {
+          const s = Math.floor(f / 24), fr = Math.floor(f % 24);
+          return "00:00:" + p2(s) + ":" + p2(fr);
+        };
+        gsap.set(titleEl, { yPercent: 110, y: 0 });
+        textTl = gsap.timeline();
+        textTl
+          .to(sealEl,  { opacity: 1, scale: 1, duration: .50, ease: "power2.out" }, 0)
+          .to(titleEl, { yPercent: 0, duration: .68, ease: "power3.out" }, .22)
+          .to(titleEl, { letterSpacing: ".1em", duration: .95, ease: "power2.out" }, .26)
+          .to(tcEl,    { opacity: 1, duration: .30, ease: "power1.out" }, .52)
+          .to(clock, {
+            f: 576, duration: .55, ease: "power2.out",
+            onUpdate(){ if(tcNum) tcNum.textContent = fmt(clock.f); },
+            onComplete(){
+              if(tcNum) tcNum.textContent = "00:00:24:00";
+              if(tcTag) tcTag.classList.add("on");
+            }
+          }, .52)
+          .fromTo(subEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .52, ease: "power2.out" }, .78)
+          // 定格 0.4s 后：文字层整体上移淡出，与遮罩溶解同拍
+          .to(stageEl, { y: -18, opacity: 0, duration: .34, ease: "power2.inOut" }, 1.56);
+        return textTl;
+      }
+
+      // ---------- 时间轴（一镜到底 · 总 2.10s） ----------
       const tl = gsap.timeline();
 
-      // ① 0.00–2.30 摄像机一次连续推进：单条缓动到底，
+      // ① 0.00–2.05 摄像机一次连续推进：单条缓动到底，
       //    避免多段补间在交界处反复归零速度（那会让镜头"一顿一顿"）
-      tl.to(cam, { z:37, x:1.8, y:-0.9, duration:2.30, ease:"sine.inOut" }, 0);
+      tl.to(cam, { z:37, x:1.8, y:-0.9, duration:2.05, ease:"sine.inOut" }, 0);
 
-      // ② 2.10 起：底色溶解，首页同步浮现；丝带旋出淡尽（运动始终连续）
-      tl.call(dissolve, [], 2.18)   // 页面在粒子已大幅淡出后才显现
-        .to(anim, { uExit:1, duration:0.84, ease:"sine.inOut" }, 1.90)
-        .to(anim, { uDim:0,  duration:0.56, ease:"power1.out" }, 1.94)
-        .call(finish, [], 2.80);
+      // ② 1.62 起：底色溶解，首页同步浮现；丝带旋出淡尽（运动始终连续）
+      tl.call(dissolve, [], 1.72)   // 文字擦除基本完成后，首屏才浮现
+        .to(anim, { uExit:1, duration:0.62, ease:"sine.inOut" }, 1.46)
+        .to(anim, { uDim:0,  duration:0.46, ease:"power1.out" }, 1.50)
+        .call(finish, [], 2.10);
 
+      playText();
       render();
 
       // ---------- 跳过 ----------
@@ -2100,6 +2207,8 @@
         skipBtn.addEventListener("click", ()=>{
           if(finished) return;
           tl.kill();
+          if(textTl) textTl.kill();
+          if(stageEl) gsap.to(stageEl, { opacity: 0, duration: .22, ease: "power1.out" });
           dissolve();
           gsap.to(anim, { uDim:0, duration:0.30, ease:"power2.in" });
           setTimeout(finish, 340);
