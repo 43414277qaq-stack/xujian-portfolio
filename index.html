@@ -59,6 +59,7 @@
     /* ---- 字阶（拉开主次对比） ---- */
     --font-serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif;
     --font-sans:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
     --fs-hero:clamp(44px,7.5vw,84px);     /* Hero 主标题 */
     --fs-section:clamp(28px,3.4vw,38px);  /* Section 标题 */
     --fs-card-title:17px;                 /* 卡片标题 */
@@ -456,17 +457,46 @@
     width:min(100% - 2*var(--gutter-desktop), var(--maxw));height:1px;
     background:linear-gradient(90deg, transparent, var(--border-subtle) 22%, var(--border-subtle) 78%, transparent);
   }
-  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:32px;flex-wrap:wrap}
-  .sec-head .ttl{position:relative;display:flex;flex-direction:column;gap:12px;padding-bottom:14px}
-  /* 标题底部极细同色装饰线（替代左侧色条与序号） */
-  .sec-head .ttl::after{content:"";position:absolute;left:0;bottom:0;width:44px;height:1px;background:var(--accent)}
-  .sec-head h2{font-size:clamp(26px,4vw,38px);font-weight:500;letter-spacing:.01em}
-  /* 标题同行英文小字（辅助说明，非装饰大写标签） */
-  .sec-head h2 .en-inline{
-    font-family:var(--font-sans);
-    font-size:.4em;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
-    color:var(--muted);margin-left:.7em;vertical-align:middle;
+  /* ---------- Section header：点 · 编号 · 面 · 标题 · 线 · 数量（左对齐通栏标头） ---------- */
+  .sec-head{
+    display:flex;align-items:center;gap:14px;
+    width:100%;margin-bottom:32px;
   }
+  /* 点 + 两位等宽编号 */
+  .sec-idx{
+    flex:none;display:inline-flex;align-items:center;gap:7px;
+    font-family:var(--font-mono);font-size:12px;font-weight:500;
+    letter-spacing:.12em;line-height:1;color:var(--accent);
+  }
+  .sec-idx::before{
+    content:"";width:6px;height:6px;border-radius:50%;
+    background:var(--accent);opacity:.62;
+  }
+  /* 面：极淡灰蓝底的英文分类小块 */
+  .sec-tag{
+    flex:none;font-family:var(--font-mono);font-size:11px;line-height:1.7;
+    letter-spacing:.12em;text-transform:uppercase;
+    color:var(--accent-strong);background:rgba(74,108,140,.08);
+    padding:2px 8px;border-radius:2px;
+  }
+  /* 中文主标题 */
+  .sec-head h2{
+    flex:none;margin:0;font-family:var(--font-serif);
+    font-size:var(--fs-section);font-weight:500;
+    letter-spacing:.01em;line-height:1.2;color:var(--text-primary);
+    white-space:nowrap;
+  }
+  /* 线：向右渐隐的 1px 引导线 */
+  .sec-line{
+    flex:1 1 auto;min-width:24px;height:1px;align-self:center;
+    background:linear-gradient(90deg,rgba(74,108,140,.25),rgba(74,108,140,.10) 58%,rgba(74,108,140,0));
+  }
+  /* 末端：实时作品数量（等宽小字） */
+  .sec-count{
+    flex:none;font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--text-muted);white-space:nowrap;
+  }
+  .sec-count .cnt-min{display:none}
   .sec-head p{color:var(--text-muted);max-width:var(--measure);font-size:15px}
 
   /* ---------- About（头像 → 印章徽记） ---------- */
@@ -612,12 +642,7 @@
       inset 0 -24px 38px -26px rgba(116,144,168,.40);
   }
   .contact-box > *{position:relative;z-index:1}
-  .contact-box .sec-head{justify-content:center}
-  .contact-box .sec-head .ttl{align-items:center}
-  .contact-box .sec-head .ttl::after{left:50%;transform:translateX(-50%)}
-  .contact-box h2{font-size:var(--fs-h2);font-weight:500;margin-bottom:12px}
-  /* 联系标题：英文小字移到中文下方 */
-  .contact-box .sec-head h2 .en-inline{display:block;margin:6px 0 0;vertical-align:baseline}
+  .contact-box .sec-head{margin-bottom:26px}
   .contact-box > p{color:var(--ink-2);max-width:440px;margin:0 auto 30px;font-weight:300}
 
   /* 动态联系方式图标 */
@@ -709,6 +734,17 @@
     .about-grid{grid-template-columns:1fr;gap:24px}
     .about-photo{width:140px;height:140px}
     .contact-box{padding:44px var(--gutter-mobile)}
+    /* 标头：小屏收紧字距与间距，细线自动缩短，编号与数量保留 */
+    .sec-head{gap:9px;margin-bottom:20px}
+    .sec-idx{font-size:11px;gap:5px;letter-spacing:.1em}
+    .sec-idx::before{width:5px;height:5px}
+    .sec-tag{font-size:10px;letter-spacing:.1em;padding:1px 6px}
+    .sec-head h2{font-size:24px}
+    .sec-line{min-width:12px}
+    .sec-count{font-size:10px;letter-spacing:.06em}
+    .sec-count .cnt-full{display:none}
+    .sec-count .cnt-min{display:inline}
+    .cat-block .sec-head{margin-bottom:14px}
     /* 小屏弹层：同样在图标正下方，仅靠 JS 做边缘微调 */
     .c-pop{top:66px;padding:12px 16px}
     .hero{padding:64px 0 56px}
@@ -812,11 +848,13 @@
 
 <!-- ===== ABOUT（头像缩小，无数据栏） ===== -->
 <section class="block wrap" id="about">
-  <div class="sec-head">
-    <div class="ttl">
-      <h2>关于我<span class="en-inline">About</span></h2>
-    </div>
-  </div>
+  <header class="sec-head">
+    <span class="sec-idx">00</span>
+    <span class="sec-tag">About</span>
+    <h2>关于我</h2>
+    <span class="sec-line" aria-hidden="true"></span>
+    <span class="sec-count">// Profile</span>
+  </header>
   <div class="about-grid">
     <div class="about-photo" data-stagger="1"><span class="seal">徐</span></div>
     <div class="about-text" data-stagger="2">
@@ -835,11 +873,13 @@
 <!-- ===== CONTACT（动态图标） ===== -->
 <section class="block wrap" id="contact">
   <div class="contact-box reveal">
-    <div class="sec-head" style="margin-bottom:18px">
-      <div class="ttl">
-        <h2>联系<span class="en-inline">Contact</span></h2>
-      </div>
-    </div>
+    <header class="sec-head">
+      <span class="sec-idx">08</span>
+      <span class="sec-tag">Contact</span>
+      <h2>联系</h2>
+      <span class="sec-line" aria-hidden="true"></span>
+      <span class="sec-count"><span class="cnt-full">04 Channels</span><span class="cnt-min">// 04</span></span>
+    </header>
     <p>整片制作或单环配合都可以，点下面图标就能找到我。</p>
     <div class="contact-icons" id="contactIcons"></div>
   </div>
@@ -853,13 +893,13 @@
 <script>
   // ---------- 作品数据 ----------
   const categories = [
-    {key:"video",     name:"视频作品", en:"Video"},
-    {key:"poster",    name:"海报设计", en:"Poster"},
-    {key:"scene",     name:"场景设计", en:"Scene"},
-    {key:"figure",    name:"形象设计", en:"Character"},
-    {key:"aigc",      name:"AIGC 视觉", en:"AIGC"},
-    {key:"graphic",   name:"平面设计", en:"Graphic"},
-    {key:"model3d",   name:"3D 建模", en:"3D"},
+    {key:"video",     name:"视频作品", en:"Video",     tag:"Video"},
+    {key:"poster",    name:"海报设计", en:"Poster",    tag:"Poster"},
+    {key:"scene",     name:"场景设计", en:"Scene",     tag:"Scene"},
+    {key:"figure",    name:"形象设计", en:"Character", tag:"Character"},
+    {key:"aigc",      name:"AIGC 视觉", en:"AIGC",     tag:"AIGC"},
+    {key:"graphic",   name:"平面设计", en:"Graphic",   tag:"Graphic"},
+    {key:"model3d",   name:"3D 建模",   en:"3D",        tag:"3D Model"},
   ];
   const catChar = k => ({video:"剧", poster:"图", scene:"景", figure:"形", aigc:"创", graphic:"平", model3d:"模"})[k] || "作";
   const grads = [
@@ -1169,9 +1209,13 @@
     const section = document.createElement("section");
     section.className = "cat-block reveal";
     section.innerHTML = `
-      <div class="sec-head">
-        <div class="ttl"><h2>${cat.name}</h2></div>
-      </div>
+      <header class="sec-head">
+        <span class="sec-idx">${String(ci+1).padStart(2,"0")}</span>
+        <span class="sec-tag">${cat.tag}</span>
+        <h2>${cat.name}</h2>
+        <span class="sec-line" aria-hidden="true"></span>
+        <span class="sec-count"><span class="cnt-full">${String(n).padStart(2,"0")} Items</span><span class="cnt-min">// ${n}</span></span>
+      </header>
       <div class="carousel">
         <button class="nav-arrow prev" aria-label="上一个">‹</button>
         <div class="viewport"><div class="track"></div></div>
