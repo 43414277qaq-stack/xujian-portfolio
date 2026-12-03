@@ -642,7 +642,16 @@
       inset 0 -24px 38px -26px rgba(116,144,168,.40);
   }
   .contact-box > *{position:relative;z-index:1}
-  .contact-box .sec-head{margin-bottom:26px}
+  /* 联系区标题：还原为居中双行排版（中文 + 英文小字 + 44px 短线） */
+  .contact-box .sec-head{flex-direction:column;align-items:center;justify-content:center;gap:0;margin-bottom:18px}
+  .contact-box .ttl{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:14px}
+  .contact-box .ttl::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:44px;height:1px;background:var(--accent)}
+  .contact-box h2{font-size:var(--fs-h2);font-weight:500;margin:0;text-align:center;white-space:normal}
+  .contact-box h2 .en-inline{
+    display:block;margin:6px 0 0;
+    font-family:var(--font-sans);font-size:.4em;font-weight:500;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+  }
   .contact-box > p{color:var(--ink-2);max-width:440px;margin:0 auto 30px;font-weight:300}
 
   /* 动态联系方式图标 */
@@ -745,6 +754,8 @@
     .sec-count .cnt-full{display:none}
     .sec-count .cnt-min{display:inline}
     .cat-block .sec-head{margin-bottom:14px}
+    /* 联系区标题保持还原后的字号 */
+    .contact-box h2{font-size:26px}
     /* 小屏弹层：同样在图标正下方，仅靠 JS 做边缘微调 */
     .c-pop{top:66px;padding:12px 16px}
     .hero{padding:64px 0 56px}
@@ -873,13 +884,11 @@
 <!-- ===== CONTACT（动态图标） ===== -->
 <section class="block wrap" id="contact">
   <div class="contact-box reveal">
-    <header class="sec-head">
-      <span class="sec-idx">08</span>
-      <span class="sec-tag">Contact</span>
-      <h2>联系</h2>
-      <span class="sec-line" aria-hidden="true"></span>
-      <span class="sec-count"><span class="cnt-full">04 Channels</span><span class="cnt-min">// 04</span></span>
-    </header>
+    <div class="sec-head">
+      <div class="ttl">
+        <h2>联系<span class="en-inline">Contact</span></h2>
+      </div>
+    </div>
     <p>整片制作或单环配合都可以，点下面图标就能找到我。</p>
     <div class="contact-icons" id="contactIcons"></div>
   </div>
