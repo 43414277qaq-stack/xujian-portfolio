@@ -583,11 +583,19 @@
   #about .about-focus .focus-sep{color:var(--ab-salt);font-size:20px}
   #about .about-focus small{font-size:13px;color:var(--ab-mauve);letter-spacing:.08em}
   /* 第三层：制作环节 */
-  #about .about-flow{border-top:1px solid var(--ab-line);padding-top:26px;margin-top:2px}
+  #about .about-flow{position:relative;border-top:1px solid var(--ab-line);padding-top:26px;margin-top:2px}
+  /* 01—05 滚动藤蔓：装饰层，置于文字下方且不接收事件 */
+  #about .about-vine{position:absolute;z-index:0;overflow:visible;pointer-events:none}
+  #about .about-vine-stem{fill:none;stroke:#5d7f6e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+  #about .about-vine-leaf path:first-child{fill:#93b7a4;stroke:#6f9584;stroke-width:.5;opacity:.9}
+  #about .about-vine-leaf .leaf-vein{fill:none;stroke:#6f9584;stroke-width:.45;opacity:.55}
+  #about .about-vine-flower ellipse{fill:#eef3f8;stroke:#cbd6e2;stroke-width:.35}
+  #about .about-vine-flower ellipse:nth-child(odd){fill:#dcd7e6}
+  #about .about-vine-flower circle{fill:#e6d3a2;stroke:#cdb982;stroke-width:.3}
   #about .about-flow-head{display:flex;align-items:center;gap:14px;margin-bottom:20px}
   #about .about-flow-head span{font-family:var(--font-mono);font-size:11px;letter-spacing:.16em;color:var(--ab-mauve)}
   #about .about-flow-head i{flex:1;height:1px;background:linear-gradient(90deg,var(--ab-salt),transparent)}
-  #about .about-flow-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  #about .about-flow-list{position:relative;z-index:1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   #about .about-flow-list li{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}
   #about .about-flow-list li:nth-child(even){transform:translateY(10px)}
   #about .flow-num{font-family:var(--font-mono);font-size:clamp(22px,2.6vw,34px);color:var(--ab-teal);line-height:1}
@@ -1615,6 +1623,140 @@
   revealEls.forEach(el=> el.classList.add("reveal"));
   // 双 rAF：先让初始隐藏态绘制完成，再观察，确保过渡一定触发
   requestAnimationFrame(()=> requestAnimationFrame(()=>{ revealEls.forEach(el=> io.observe(el)); }));
+
+  // ---------- About 01—05 滚动联动藤蔓 ----------
+  (function(){
+    var flow = document.querySelector("#about .about-flow");
+    var list = flow && flow.querySelector(".about-flow-list");
+    var items = list ? Array.prototype.slice.call(list.querySelectorAll("li")) : [];
+    if(!flow || !list || items.length < 5) return;
+
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns,"svg");
+    svg.setAttribute("class","about-vine");
+    svg.setAttribute("aria-hidden","true");
+    flow.insertBefore(svg,list);
+
+    var stem = document.createElementNS(ns,"path");
+    stem.setAttribute("class","about-vine-stem");
+    svg.appendChild(stem);
+
+    var leafFractions = [.28,.34,.40,.46,.52,.58,.64,.70,.76,.82,.88,.94];
+    var flowerFractions = [.72,.84,.94];
+    var decor = [];
+    var L = 0;
+
+    function makeLeaf(){
+      var g = document.createElementNS(ns,"g");
+      g.setAttribute("class","about-vine-leaf");
+      var blade = document.createElementNS(ns,"path");
+      blade.setAttribute("d","M0 0 C5 -5 13 -5 19 0 C13 5 5 5 0 0 Z");
+      g.appendChild(blade);
+      var vein = document.createElementNS(ns,"path");
+      vein.setAttribute("class","leaf-vein");
+      vein.setAttribute("d","M1 0 L17 0");
+      g.appendChild(vein);
+      return g;
+    }
+    function makeFlower(){
+      var g = document.createElementNS(ns,"g");
+      g.setAttribute("class","about-vine-flower");
+      for(var i=0;i<5;i++){
+        var petal = document.createElementNS(ns,"ellipse");
+        petal.setAttribute("cx","0"); petal.setAttribute("cy","-4.2");
+        petal.setAttribute("rx","2.5"); petal.setAttribute("ry","4.4");
+        petal.setAttribute("transform","rotate("+(i*72)+")");
+        g.appendChild(petal);
+      }
+      var core = document.createElementNS(ns,"circle");
+      core.setAttribute("r","1.7");
+      g.appendChild(core);
+      return g;
+    }
+    function smoothPath(pts){
+      var d = "M"+pts[0].x.toFixed(1)+" "+pts[0].y.toFixed(1);
+      for(var i=0;i<pts.length-1;i++){
+        var p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2;
+        var c1x = p1.x + (p2.x-p0.x)/6, c1y = p1.y + (p2.y-p0.y)/6;
+        var c2x = p2.x - (p3.x-p1.x)/6, c2y = p2.y - (p3.y-p1.y)/6;
+        d += " C"+c1x.toFixed(1)+" "+c1y.toFixed(1)+" "+c2x.toFixed(1)+" "+c2y.toFixed(1)+" "+p2.x.toFixed(1)+" "+p2.y.toFixed(1);
+      }
+      return d;
+    }
+    function pointAt(f){
+      var len = L * f;
+      var a = stem.getPointAtLength(len);
+      var b = stem.getPointAtLength(Math.min(L,len+2));
+      return { x:a.x, y:a.y, a:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI };
+    }
+    function build(){
+      var lr = list.getBoundingClientRect(), fr = flow.getBoundingClientRect();
+      var W = lr.width, H = lr.height;
+      if(!W || !H) return;
+      svg.setAttribute("viewBox","0 0 "+W+" "+H);
+      svg.style.left = (lr.left-fr.left)+"px";
+      svg.style.top = (lr.top-fr.top)+"px";
+      svg.style.width = W+"px";
+      svg.style.height = H+"px";
+
+      var pts = [];
+      items.forEach(function(li,i){
+        var r = li.getBoundingClientRect();
+        pts.push({
+          x:r.left-lr.left+r.width/2,
+          y:r.top-lr.top+r.height*.52+Math.sin(i*1.9)*13+(i%2?7:-7)
+        });
+      });
+      var first = pts[0], last = pts[pts.length-1];
+      var path = [{x:Math.max(6,first.x-32),y:H*.80}]
+        .concat(pts)
+        .concat([{x:Math.min(W-6,last.x+32),y:H*.26}]);
+      stem.setAttribute("d",smoothPath(path));
+      L = stem.getTotalLength();
+      stem.style.strokeDasharray = L+" "+L;
+
+      if(!decor.length){
+        leafFractions.forEach(function(f,i){
+          var g = makeLeaf(); svg.appendChild(g);
+          decor.push({el:g,f:f,type:"leaf",side:i%2?1:-1,scale:.86+((i*7)%5)*.08,tilt:42+((i*11)%13)});
+        });
+        flowerFractions.forEach(function(f,i){
+          var g = makeFlower(); svg.appendChild(g);
+          decor.push({el:g,f:f,type:"flower",side:i%2?1:-1,scale:.98+i*.12});
+        });
+      }
+      decor.forEach(function(d){ d.pos = pointAt(d.f); });
+      update();
+    }
+    function update(){
+      if(!L) return;
+      var r = list.getBoundingClientRect();
+      var start = innerHeight, end = innerHeight*.5;
+      var p = (start-r.top)/(start-end);
+      p = p<0?0:p>1?1:p;
+      p = p*p*(3-2*p);
+      svg.setAttribute("data-progress",p.toFixed(3));
+      stem.style.strokeDashoffset = (L*(1-p)).toFixed(2);
+      decor.forEach(function(d){
+        var lp = (p-d.f)/.12;
+        lp = lp<0?0:lp>1?1:lp;
+        var sc = d.scale*lp;
+        var rot = d.type==="leaf" ? d.pos.a+d.side*d.tilt+(1-lp)*d.side*18 : d.pos.a;
+        d.el.setAttribute("transform","translate("+d.pos.x.toFixed(1)+","+d.pos.y.toFixed(1)+") rotate("+rot.toFixed(1)+") scale("+sc.toFixed(3)+")");
+        d.el.style.opacity = lp.toFixed(3);
+      });
+    }
+    var ticking = false;
+    function onScroll(){
+      if(ticking) return;
+      ticking = true;
+      requestAnimationFrame(function(){ ticking=false; update(); });
+    }
+    addEventListener("scroll",onScroll,{passive:true});
+    addEventListener("resize",function(){ requestAnimationFrame(build); });
+    build();
+    requestAnimationFrame(build);
+  })();
 
   // ---------- 移动端菜单 ----------
   const burger = document.getElementById("burger");
