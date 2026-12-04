@@ -590,11 +590,8 @@
   #about .about-flow-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   #about .about-flow-list li{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}
   #about .about-flow-list li:nth-child(even){transform:translateY(10px)}
-  #about .flow-num{font-family:var(--font-mono);font-size:clamp(22px,2.6vw,34px);color:var(--ab-salt);line-height:1}
+  #about .flow-num{font-family:var(--font-mono);font-size:clamp(22px,2.6vw,34px);color:var(--ab-teal);line-height:1}
   #about .flow-name{font-size:15px;color:var(--ab-indigo);font-weight:500;white-space:nowrap}
-  #about .about-flow-list li:not(:last-child)::after{
-    content:"→";position:absolute;right:-4px;top:6px;color:var(--ab-salt);font-size:14px;
-  }
   @media(max-width:768px){
     #about .sec-head h2{font-size:24px}
     #about .about-editorial{margin-top:32px}
@@ -622,7 +619,6 @@
     #about .flow-num{font-size:17px}
     #about .flow-name{font-size:11px}
     #about .about-flow-list li:nth-child(even){transform:translateY(6px)}
-    #about .about-flow-list li:not(:last-child)::after{right:-2px;font-size:10px;top:4px}
   }
 
   /* ---------- 作品轮播（循环滑动） ---------- */
