@@ -1641,8 +1641,8 @@
     stem.setAttribute("class","about-vine-stem");
     svg.appendChild(stem);
 
-    var leafFractions = [.28,.34,.40,.46,.52,.58,.64,.70,.76,.82,.88,.94];
-    var flowerFractions = [.72,.84,.94];
+    var leafFractions = [.255,.295,.34,.375,.415,.455,.50,.535,.575,.615,.65,.69,.725,.765,.80,.84,.875,.915,.95];
+    var flowerFractions = [.70,.765,.815,.86,.905,.95];
     var decor = [];
     var L = 0;
 
@@ -1718,11 +1718,11 @@
       if(!decor.length){
         leafFractions.forEach(function(f,i){
           var g = makeLeaf(); svg.appendChild(g);
-          decor.push({el:g,f:f,type:"leaf",side:i%2?1:-1,scale:.86+((i*7)%5)*.08,tilt:42+((i*11)%13)});
+          decor.push({el:g,f:f,type:"leaf",side:i%2?1:-1,scale:.72+((i*7)%5)*.07,tilt:42+((i*11)%13)});
         });
         flowerFractions.forEach(function(f,i){
           var g = makeFlower(); svg.appendChild(g);
-          decor.push({el:g,f:f,type:"flower",side:i%2?1:-1,scale:.98+i*.12});
+          decor.push({el:g,f:f,type:"flower",side:i%2?1:-1,scale:.88+((i*5)%4)*.07});
         });
       }
       decor.forEach(function(d){ d.pos = pointAt(d.f); });
