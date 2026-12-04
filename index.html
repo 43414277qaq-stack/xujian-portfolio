@@ -1553,9 +1553,39 @@
     else if(center + w / 2 > innerWidth - pad) dx = (innerWidth - pad) - (center + w / 2);
     pop.style.setProperty("--pop-dx", Math.round(dx) + "px");
   }
-  function copyText(t){
-    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(()=>{}); }
-    else { const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(_){ } document.body.removeChild(ta); }
+  // 同步回退：必须在点击事件内执行，兼容预览面板/非安全上下文里 clipboard API 被拒的情况
+  function legacyCopy(t){
+    var ta = document.createElement("textarea");
+    ta.value = t;
+    ta.setAttribute("readonly","");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    ta.style.top = "0";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus({preventScroll:true});
+      ta.select();
+      ta.setSelectionRange(0, t.length);
+      ok = document.execCommand("copy");
+    } catch(_) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copyText(t, done){
+    var settled = false;
+    var fallback = legacyCopy(t);
+    if(fallback){ settled = true; done(true); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try {
+        navigator.clipboard.writeText(t).then(
+          function(){ if(!settled){ settled=true; done(true); } },
+          function(){ if(!settled){ settled=true; done(false); } }
+        );
+      } catch(_) { /* 已走同步回退 */ }
+    }
+    if(!settled){ settled = true; done(fallback); }
   }
   contacts.forEach(c=>{
     const item = document.createElement("div");
@@ -1580,9 +1610,16 @@
     });
     copy.addEventListener("click", e=>{
       e.stopPropagation();
-      copyText(c.value);
-      copy.textContent = "已复制"; copy.classList.add("done");
-      setTimeout(()=>{ copy.textContent="复制"; copy.classList.remove("done"); }, 1500);
+      function feedback(ok){
+        copy.textContent = ok ? "已复制" : "复制失败";
+        copy.classList.toggle("done", !!ok);
+        clearTimeout(copy._resetTimer);
+        copy._resetTimer = setTimeout(()=>{
+          copy.textContent = "复制"; copy.classList.remove("done");
+        }, 1500);
+      }
+      copyText(c.value, feedback);
+      copy.focus({preventScroll:true});
     });
   });
   document.addEventListener("click", e=>{
