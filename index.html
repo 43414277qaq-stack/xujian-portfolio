@@ -1813,7 +1813,7 @@
     }
     function update(){
       var r = list.getBoundingClientRect();
-      var start = innerHeight, end = innerHeight*.5;
+      var start = innerHeight, end = innerHeight/3;
       var p = clamp01((start-r.top)/(start-end));
       p = p*p*(3-2*p);
       svg.setAttribute("data-progress",p.toFixed(3));
