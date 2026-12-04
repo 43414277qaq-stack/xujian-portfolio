@@ -530,20 +530,8 @@
     letter-spacing:.04em;
     box-shadow:inset 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent-soft);
   }
-  .about-text h3{font-size:22px;margin-bottom:18px}
-  /* 两段说明各自成卡：参考截图的左上 → 右下错位叠放关系，沿用本站卡片底色/圆角/阴影 */
-  .about-cards{--about-stagger:38%;position:relative;isolation:isolate}
-  .about-card{
-    position:relative;width:calc(100% - var(--about-stagger));min-height:230px;
-    padding:26px 30px;border-radius:var(--radius-lg);
-    border:1px solid var(--border-subtle);box-shadow:var(--shadow-md);
-  }
-  .about-card:first-child{background:rgba(232,240,246,.90)}
-  .about-card + .about-card{
-    margin-left:var(--about-stagger);margin-top:-68px;z-index:1;
-    background:rgba(214,228,239,.94);box-shadow:var(--shadow-lg);
-  }
-  .about-card p{margin:0;text-indent:2em;color:var(--text-secondary);font-weight:300;line-height:var(--lh-body);max-width:var(--measure)}
+  .about-text h3{font-size:22px;margin-bottom:10px}
+  .about-text p{color:var(--text-secondary);margin-bottom:14px;font-weight:300;max-width:var(--measure)}
 
   /* ---------- 作品轮播（循环滑动） ---------- */
   .cat-block{padding:24px 0}
@@ -767,9 +755,6 @@
     .nav-links.open{display:flex;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--bg-primary);border-bottom:1px solid var(--border-subtle);box-shadow:var(--shadow-md);padding:20px var(--gutter-mobile);gap:18px;align-items:flex-start}
     .about-grid{grid-template-columns:1fr;gap:24px}
     .about-photo{width:140px;height:140px}
-    .about-cards{--about-stagger:22%}
-    .about-card{min-height:210px;padding:22px 24px}
-    .about-card + .about-card{margin-top:-34px}
     .contact-box{padding:44px var(--gutter-mobile)}
     /* 标头：小屏收紧字距与间距，细线自动缩短，编号与数量保留 */
     .sec-head{gap:9px;margin-bottom:20px}
@@ -793,9 +778,6 @@
     .nav-arrow{width:44px;height:44px}
     .viewport{height:340px}
     .card{width:220px;margin-left:-110px}
-    .about-cards{--about-stagger:12%}
-    .about-card{min-height:260px;padding:20px 20px}
-    .about-card + .about-card{margin-top:-22px}
     .contact-icons{gap:16px}
     .c-icon{width:52px;height:52px;font-size:21px}
     .btn{padding:13px 22px}
@@ -893,14 +875,8 @@
     <div class="about-photo" data-stagger="1"><span class="seal">徐</span></div>
     <div class="about-text" data-stagger="2">
       <h3>徐剑</h3>
-      <div class="about-cards">
-        <div class="about-card">
-          <p>掌握多种主流 AI 工具，比如即梦、可灵、Lovart、MJ、NANO、libtv 等，以及 GPT、Gemini、DeepSeek Harness、WorkBuddy 等 Agent，具有较强的 Skill 制作及训练、工作流搭建等能力。</p>
-        </div>
-        <div class="about-card">
-          <p>擅长 AI 漫剧及精品 AI 真人短剧的全流程制作，根据剧本制作分镜、资产、视频生成、剪辑等，能高效完成从创意构思到成品输出的各个环节，具备较强的 AI 内容创作与项目执行能力。</p>
-        </div>
-      </div>
+      <p>掌握多种主流 AI 工具，比如即梦、可灵、Lovart、MJ、NANO、libtv 等，以及 GPT、Gemini、DeepSeek Harness、WorkBuddy 等 Agent，具有较强的 Skill 制作及训练、工作流搭建等能力。</p>
+      <p>擅长 AI 漫剧及精品 AI 真人短剧的全流程制作，根据剧本制作分镜、资产、视频生成、剪辑等，能高效完成从创意构思到成品输出的各个环节，具备较强的 AI 内容创作与项目执行能力。</p>
     </div>
   </div>
 </section>
