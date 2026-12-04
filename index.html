@@ -398,19 +398,23 @@
   @keyframes spCharIn { from{transform:translate3d(var(--sx,0),0,0)} to{transform:translate3d(0,0,0)} }
   @keyframes spFadeIn { from{opacity:0} to{opacity:1} }
   @keyframes spSubIn  { from{opacity:0;transform:translate3d(0,8px,0)} to{opacity:1;transform:translate3d(0,0,0)} }
-  @keyframes spTextOut{ from{opacity:1;transform:translate3d(0,0,0)} to{opacity:0;transform:translate3d(0,-18px,0)} }
 
   #splash.sp-play .sp-seal       {animation:spSealIn  .56s cubic-bezier(.22,1,.36,1) 0s    both}
   #splash.sp-play .sp-title      {animation:spTitleIn .76s cubic-bezier(.16,1,.30,1) .20s  both}
   #splash.sp-play .sp-title span {animation:spCharIn  .82s cubic-bezier(.16,1,.30,1) .24s  both}
   #splash.sp-play .sp-tc         {animation:spFadeIn  .44s ease-out                 .54s  both}
   #splash.sp-play .sp-sub        {animation:spSubIn   .56s cubic-bezier(.22,1,.36,1) .82s both}
-  /* 定格后整层上移淡出，与遮罩溶解同拍 */
-  #splash.sp-play .sp-stage      {animation:spTextOut .36s cubic-bezier(.40,0,.50,1) 1.62s both}
+  /* 退场：文字交给粒子层接管，这里同帧隐去（粒子已按原字位置采样，衔接无闪断） */
+  #splash.sp-burst .sp-stage{opacity:0}
   /* SKIP：停在当前画面并快速淡出，不必等文字动画走完 */
   #splash.sp-out .sp-stage{
     animation:none;opacity:0;transform:translate3d(0,0,0);
     transition:opacity .20s linear;
+  }
+  /* 文字崩解画布：压在所有文字之上，只负责退场那一下的碎散 */
+  #splash .sp-textfade{
+    position:absolute;inset:0;z-index:6;display:block;
+    width:100%;height:100%;pointer-events:none;
   }
   /* 右下角：极简低对比 SKIP */
   #splash .sp-skip{
@@ -969,6 +973,8 @@
     <div class="sp-tc"><span class="sp-tc-num">AI visual production</span></div>
     <p class="sp-sub">AI视觉制作</p>
   </div>
+  <!-- 文字崩解层：退场时文字化为粒子向四周散开（2D 画布，浮于文字之上） -->
+  <canvas class="sp-textfade" id="spTextFade" aria-hidden="true"></canvas>
   <button class="sp-skip" id="splashSkip" type="button" aria-label="跳过开屏">SKIP</button>
 </div>
 
@@ -2049,6 +2055,7 @@
     function finish(){
       if(finished) return;
       finished = true;
+      if(splash.__burstRaf){ cancelAnimationFrame(splash.__burstRaf); splash.__burstRaf = 0; }
       if(splash.isConnected) splash.remove();
       releaseGPU();
     }
@@ -2564,24 +2571,195 @@
         return null;
       }
 
-      // ---------- 时间轴（一镜到底 · 总 2.80s） ----------
+      // ============================================================
+      //  文字崩解（退场）：把四行文字按原位、原字体重画到离屏画布，
+      //  再逐像素采样成粒子，从字面位置向四周散开 —— 文字"化"成粒子走掉
+      // ============================================================
+      const burstCv = document.getElementById("spTextFade");
+      const bctx    = burstCv ? burstCv.getContext("2d") : null;
+      const SRC     = document.createElement("canvas");
+      const sctx    = SRC.getContext("2d", { willReadFrequently: true });
+
+      let burstParts = [], burstRunning = false, burstT0 = 0;
+
+      // 视口尺寸用 clientWidth/Height：canvas 的 CSS 盒等于它（不含滚动条），
+      // 用 innerWidth 会多出一条滚动条宽，采到的点和字面错开
+      function burstViewport(){
+        const de = document.documentElement;
+        return { w: de.clientWidth || innerWidth, h: de.clientHeight || innerHeight };
+      }
+
+      function sizeBurstCanvas(){
+        if(!bctx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const v = burstViewport();
+        burstCv.width  = Math.round(v.w * dpr);
+        burstCv.height = Math.round(v.h * dpr);
+        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // 复刻当前文字（同字体 / 同字号 / 同位置），作为粒子采样源
+      function paintTextToSource(){
+        const v = burstViewport();
+        SRC.width  = Math.max(1, Math.round(v.w));
+        SRC.height = Math.max(1, Math.round(v.h));
+        sctx.clearRect(0, 0, SRC.width, SRC.height);
+        sctx.textAlign = "center";
+        sctx.textBaseline = "middle";
+
+        // 印章：细边框 + 一个字
+        const seal = stageEl && stageEl.querySelector(".sp-seal");
+        if(seal){
+          const r  = seal.getBoundingClientRect();
+          const cs = getComputedStyle(seal);
+          sctx.strokeStyle = "rgba(74,108,140,.55)";
+          sctx.lineWidth = 1;
+          sctx.strokeRect(r.left + .5, r.top + .5, r.width - 1, r.height - 1);
+          sctx.fillStyle = cs.color;
+          sctx.font = "500 " + cs.fontSize + " " + cs.fontFamily;
+          sctx.fillText(seal.textContent || "", r.left + r.width / 2, r.top + r.height / 2 + 1);
+        }
+
+        // 标题：逐字符（已拆成 span，各字盒位置不同）
+        const title = stageEl && stageEl.querySelector(".sp-title");
+        const chars = stageEl ? stageEl.querySelectorAll(".sp-title span") : [];
+        if(title && chars.length){
+          const cs = getComputedStyle(title);
+          sctx.fillStyle = cs.color;
+          sctx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+          for(let i = 0; i < chars.length; i++){
+            const r = chars[i].getBoundingClientRect();
+            sctx.fillText(chars[i].textContent || "", r.left + r.width / 2, r.top + r.height / 2 + 1);
+          }
+        }
+
+        // 英文行 / 中文行
+        [".sp-tc", ".sp-sub"].forEach(function(sel){
+          const el = stageEl && stageEl.querySelector(sel);
+          if(!el) return;
+          const r  = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          if(!r.width || !r.height) return;
+          sctx.fillStyle = cs.color;
+          sctx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+          try{ sctx.letterSpacing = cs.letterSpacing || "0px"; }catch(e){}
+          sctx.fillText((el.textContent || "").trim(), r.left + r.width / 2, r.top + r.height / 2);
+        });
+      }
+
+      // 每 step 像素取一个有墨的像素，成为一粒
+      function sampleParticles(step){
+        let img;
+        try{ img = sctx.getImageData(0, 0, SRC.width, SRC.height).data; }catch(e){ return []; }
+        const w = SRC.width, h = SRC.height;
+        const cx = w / 2, cy = h / 2;
+        const out = [];
+        for(let y = 0; y < h; y += step){
+          for(let x = 0; x < w; x += step){
+            const a = img[(y * w + x) * 4 + 3];
+            if(a < 46) continue;
+            const i = (y * w + x) * 4;
+            let r = img[i], g = img[i+1], b = img[i+2];
+            // 少量掺入开屏的蓝与紫，散开时不至于是一片闷灰
+            const k = Math.random();
+            if(k < 0.20){ r += (86 - r) * .55;  g += (126 - g) * .55; b += (158 - b) * .55; }
+            else if(k < 0.30){ r += (150 - r) * .45; g += (140 - g) * .45; b += (182 - b) * .45; }
+            const ang = Math.atan2(y - cy, x - cx);          // 以画面中心为发散原点
+            const sp  = 58 + Math.random() * 205;
+            const a2  = ang + (Math.random() - .5) * 1.25;   // 掺角度抖动，避免同心圆爆炸
+            out.push({
+              x: x, y: y,
+              vx: Math.cos(a2) * sp + (Math.random() - .5) * 50,
+              vy: Math.sin(a2) * sp + (Math.random() - .5) * 50 - 30,
+              r: r | 0, g: g | 0, b: b | 0,
+              a: Math.min(1, a / 255),
+              life: .60 + Math.random() * .42,
+              sz: 1.0 + Math.random() * 1.2,
+              d0: Math.random() * .10,     // 起跑错峰，散开不是"整齐爆开"
+              dead: false
+            });
+          }
+        }
+        return out;
+      }
+
+      function burstFrame(){
+        if(!bctx) return;
+        const now = performance.now();
+        if(!burstFrame.prev) burstFrame.prev = now;
+        const dt = Math.min(.048, (now - burstFrame.prev) / 1000);
+        burstFrame.prev = now;
+        const t = (now - burstT0) / 1000;
+
+        const v = burstViewport();
+        bctx.clearRect(0, 0, v.w, v.h);
+        let alive = 0;
+
+        for(let i = 0; i < burstParts.length; i++){
+          const p = burstParts[i];
+          if(p.dead) continue;
+          const k = t / p.life;
+          if(k >= 1){ p.dead = true; continue; }
+          alive++;
+
+          // 位移率从 0 缓慢推上来：先在原地"凝成颗粒"（字形仍读得出），
+          // 再被气流带走 —— 而不是一出现就炸散
+          const ramp = (t - p.d0) / .30;
+          const acc  = ramp <= 0 ? 0 : ramp >= 1 ? 1 : ramp * ramp * (3 - 2 * ramp);
+          if(acc > 0){
+            p.x += (p.vx + Math.sin(p.y * .021 + t * 3.1) * 26) * acc * dt;
+            p.y += (p.vy + Math.cos(p.x * .019 + t * 2.4) * 20 + 30) * acc * dt;
+          }
+
+          // 前 32% 的生命里保持实体（字形还认得出），之后再加速淡出
+          const fade = k < .32 ? 1 : Math.pow((1 - k) / .68, .95);
+          bctx.globalAlpha = p.a * fade;
+          bctx.fillStyle = "rgb(" + p.r + "," + p.g + "," + p.b + ")";
+          const s = p.sz * (1 - k * .45);
+          bctx.fillRect(p.x - s * .5, p.y - s * .5, s, s);
+        }
+        bctx.globalAlpha = 1;
+
+        if(alive > 0 && t < 1.45){
+          splash.__burstRaf = requestAnimationFrame(burstFrame);
+        }else{
+          bctx.clearRect(0, 0, v.w, v.h);
+          burstRunning = false;
+        }
+      }
+
+      function startTextBurst(){
+        if(!bctx || burstRunning || !stageEl) return;
+        burstRunning = true;
+        sizeBurstCanvas();
+        paintTextToSource();
+        burstParts = sampleParticles(1);   // 逐像素取样：密度够，字形在散开前仍读得出
+        burstT0 = performance.now();
+        burstFrame.prev = 0;
+        // 同一帧内：先排粒子首帧，再隐去 DOM 文字 —— 换手不闪断
+        splash.__burstRaf = requestAnimationFrame(burstFrame);
+        splash.classList.add("sp-burst");
+      }
+
+      // ---------- 时间轴（一镜到底 · 总 3.20s） ----------
       // 文字推迟到 0.62s 才放行：粒子丝带大约要流动这么久才铺满画面，
       // 先把粒子交给观众，文字再落 —— 不会出现"文字已经动、粒子还没成形"的抢跑感
       const SP_T = 0.62;
       const tl = gsap.timeline();
 
-      // ① 0.00–2.71 摄像机一次连续推进：单条缓动到底，
+      // ① 0.00–3.00 摄像机一次连续推进：单条缓动到底，
       //    避免多段补间在交界处反复归零速度（那会让镜头"一顿一顿"）
-      tl.to(cam, { z:37, x:1.8, y:-0.9, duration:2.71, ease:"sine.inOut" }, 0);
+      tl.to(cam, { z:37, x:1.8, y:-0.9, duration:3.00, ease:"sine.inOut" }, 0);
 
       // ② 粒子先出 → 文字后起（文字内部的入场时序见 .sp-play 的 CSS 动画）
       tl.call(playText, [], SP_T);
 
-      // ③ 2.24 起文字上移淡出；2.40 底色溶解，首页同步浮现；丝带旋出淡尽
-      tl.call(dissolve, [], 2.40)   // 文字擦除基本完成后，首屏才浮现
+      // ③ 2.24 文字崩解成粒子向四周散开 → 2.70 底色溶解、首页浮现 → 3.20 收尾
+      tl.call(startTextBurst, [], 2.24)
+        .call(dissolve, [], 2.70)
         .to(anim, { uExit:1, duration:0.66, ease:"sine.inOut" }, 2.14)
         .to(anim, { uDim:0,  duration:0.48, ease:"power1.out" }, 2.18)
-        .call(finish, [], 2.80);
+        .call(finish, [], 3.20);
 
       render();
 
@@ -2595,6 +2773,9 @@
             splash.classList.remove("sp-play");
             splash.classList.add("sp-out");
           }
+          // 若已进入崩解，一并收掉粒子残留
+          if(splash.__burstRaf){ cancelAnimationFrame(splash.__burstRaf); splash.__burstRaf = 0; }
+          if(bctx) bctx.clearRect(0, 0, innerWidth, innerHeight);
           dissolve();
           gsap.to(anim, { uDim:0, duration:0.30, ease:"power2.in" });
           setTimeout(finish, 340);
