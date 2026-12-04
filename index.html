@@ -1665,7 +1665,7 @@
       var base = rnd()*360;
       for(var i=0;i<5;i++){
         var petal = document.createElementNS(ns,"ellipse");
-        var len = 4.4+rnd()*1.8, wid = 2.4+rnd()*1.0;
+        var len = 3.6+rnd()*1.6, wid = 1.9+rnd()*.9;
         petal.setAttribute("cx",((rnd()-.5)*.8).toFixed(2));
         petal.setAttribute("cy",(-len).toFixed(2));
         petal.setAttribute("rx",wid.toFixed(2));
@@ -1803,7 +1803,7 @@
             var g = makeFlower(); svg.appendChild(g);
             v.decor.push({
               el:g, f:f, type:"flower",
-              scale:.82+rnd()*.38, spin:rnd()*360
+              scale:.70+rnd()*.34, spin:rnd()*360
             });
           });
         }
