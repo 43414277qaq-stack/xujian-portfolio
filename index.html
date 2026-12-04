@@ -1714,16 +1714,37 @@
         var r = li.getBoundingClientRect();
         return { x:r.left-lr.left+r.width/2, y:r.top-lr.top+r.height*.52 };
       });
+      // 共用一条中轴线：三条藤只在这条线附近小幅交错，不各自散开
+      var spinePts = [{x:Math.max(6,centers[0].x-30),y:H*.76}]
+        .concat(centers.map(function(c,i){
+          return { x:c.x+(rnd()-.5)*5, y:c.y+Math.sin(i*1.5)*11+(rnd()-.5)*5 };
+        }))
+        .concat([{x:Math.min(W-6,centers[4].x+30),y:H*.30}]);
+      var spine = document.createElementNS(ns,"path");
+      spine.setAttribute("d",smoothPath(spinePts));
+      svg.appendChild(spine);
+      var SL = spine.getTotalLength();
+      // 沿弧长密集采样，再按相位差 120° 做小幅垂直偏移，形成紧贴缠绕的麻花束
+      var samples = [], STEPS = Math.max(36, Math.round(SL/9));
+      for(var k=0;k<=STEPS;k++){
+        var len = SL*k/STEPS;
+        var a = spine.getPointAtLength(len);
+        var b = spine.getPointAtLength(Math.min(SL,len+1));
+        var dx = b.x-a.x, dy = b.y-a.y, dl = Math.hypot(dx,dy)||1;
+        samples.push({x:a.x,y:a.y,nx:-dy/dl,ny:dx/dl,len:len});
+      }
+      svg.removeChild(spine);
+      var R = W<520 ? 5 : 8.5;
+      var period = Math.max(60, W*.105);
       vines.forEach(function(v,vi){
-        var pts = centers.map(function(c,i){
-          var wave = Math.sin(i*(1.35+vi*.35)+vi*2.3)*(14+vi*6)+(rnd()-.5)*12;
-          return { x:c.x+(rnd()-.5)*11, y:c.y+wave+(vi-1)*14 };
+        var phase = vi*Math.PI*2/3;
+        var pts = samples.map(function(s){
+          var th = s.len/period*Math.PI*2 + Math.sin(s.len/(period*1.7))*.55;
+          var rr = R*(.82+.20*Math.sin(s.len/(period*2.3)+vi*1.7));
+          var off = rr*Math.sin(th+phase);
+          return {x:s.x+s.nx*off, y:s.y+s.ny*off};
         });
-        var first = pts[0], last = pts[pts.length-1];
-        var path = [{x:Math.max(6,first.x-28-rnd()*12),y:H*(.84-vi*.06)}]
-          .concat(pts)
-          .concat([{x:Math.min(W-6,last.x+28+rnd()*12),y:H*(.36-vi*.06)}]);
-        v.stem.setAttribute("d",smoothPath(path));
+        v.stem.setAttribute("d",smoothPath(pts));
         v.L = v.stem.getTotalLength();
         v.stem.style.strokeDasharray = v.L+" "+v.L;
 
