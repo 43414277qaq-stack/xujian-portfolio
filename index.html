@@ -636,13 +636,13 @@
     position:absolute;top:50%;left:50%;width:280px;margin-left:-140px;
     border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;
     box-shadow:var(--shadow-sm);
-    border:1px solid rgba(28,30,33,.08);
-    transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease);
+    border:0;
+    transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,box-shadow var(--dur) var(--ease);
     will-change:transform,opacity;color:#fff;
     aspect-ratio:3/4;
   }
-  /* 卡片通用 hover：边框提亮 + 阴影加深 + 封面图微弱放大（transform 由轮播 JS 控制，故上浮用 shadow/border 表达） */
-  .card:hover{box-shadow:var(--shadow-lg);border-color:rgba(90,122,152,.35)}
+  /* 卡片通用 hover：阴影加深 + 封面图微弱放大（transform 由轮播 JS 控制，故上浮用 shadow 表达） */
+  .card:hover{box-shadow:var(--shadow-lg)}
   .card .card-cover{transition:transform var(--dur) var(--ease)}
   .card:hover .card-cover{transform:scale(1.04)}
   /* 点击按压回弹 */
