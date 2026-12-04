@@ -329,7 +329,7 @@
   /* 溶解态：底色转透明，露出真实首页；粒子层保持渲染，浮于内容之上 */
   #splash.dissolve{background-color:rgba(238,244,244,0);pointer-events:none}
   #splash canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  /* ---------- 开屏文字层（片头感：印章落定 → 标题基线切入 → 时间码走字 → 副标） ---------- */
+  /* ---------- 开屏文字层（片头感：印章落定 → 标题基线切入 → 英文短句 → 中文副标） ---------- */
   #splash .sp-stage{
     position:absolute;inset:0;z-index:5;isolation:isolate;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -361,18 +361,16 @@
     letter-spacing:.32em;color:var(--text-primary);
     white-space:nowrap;transform:translateY(110%);
   }
-  /* 时间码（等宽走字） */
+  /* 第二行：英文短句（等宽，宽字距），与下面中文副标并成一对外文/中文组 */
   #splash .sp-tc{
-    display:flex;align-items:center;gap:9px;margin-top:2px;
-    font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;
-    color:rgba(70,96,120,.88);opacity:0;font-variant-numeric:tabular-nums;
+    display:flex;align-items:center;gap:9px;margin:2px 0 -7px;
+    font-family:var(--font-mono);font-size:12px;letter-spacing:.13em;
+    color:rgba(58,84,108,.88);opacity:0;
   }
-  #splash .sp-tc .sp-tc-tag{color:var(--accent-strong);opacity:0;transition:opacity .3s var(--ease)}
-  #splash .sp-tc .sp-tc-tag.on{opacity:1}
   /* 副标 */
   #splash .sp-sub{
     margin:0;font-size:13px;letter-spacing:.12em;line-height:1.6;
-    color:rgba(74,104,132,.78);opacity:0;
+    color:rgba(58,84,108,.88);opacity:0;
   }
   /* 右下角：极简低对比 SKIP */
   #splash .sp-skip{
@@ -927,12 +925,9 @@
   <canvas id="splashCanvas" aria-hidden="true"></canvas>
   <div class="sp-stage" aria-hidden="true">
     <div class="sp-seal">徐</div>
-    <div class="sp-mask"><div class="sp-title">徐剑 · XUJIAN</div></div>
-    <div class="sp-tc">
-      <span class="sp-tc-num">00:00:00:00</span>
-      <span class="sp-tc-tag">· READY</span>
-    </div>
-    <p class="sp-sub">AI 漫剧与短剧视觉制作</p>
+    <div class="sp-mask"><div class="sp-title">XUJIAN</div></div>
+    <div class="sp-tc"><span class="sp-tc-num">AI visual production</span></div>
+    <p class="sp-sub">AI视觉制作</p>
   </div>
   <button class="sp-skip" id="splashSkip" type="button" aria-label="跳过开屏">SKIP</button>
 </div>
@@ -2516,35 +2511,18 @@
       const sealEl  = splash.querySelector(".sp-seal");
       const titleEl = splash.querySelector(".sp-title");
       const tcEl    = splash.querySelector(".sp-tc");
-      const tcNum   = splash.querySelector(".sp-tc-num");
-      const tcTag   = splash.querySelector(".sp-tc-tag");
       const subEl   = splash.querySelector(".sp-sub");
       let textTl = null;
 
       function playText(){
         if(!stageEl || !titleEl) return null;
-        const p2 = n => (n < 10 ? "0" : "") + n;
-        // 时间码：0 → 576 帧（24s × 24fps）快速走字，收尾定格在 00:00:24:00
-        const clock = { f: 0 };
-        const fmt = f => {
-          const s = Math.floor(f / 24), fr = Math.floor(f % 24);
-          return "00:00:" + p2(s) + ":" + p2(fr);
-        };
         gsap.set(titleEl, { yPercent: 110, y: 0 });
         textTl = gsap.timeline();
         textTl
           .to(sealEl,  { opacity: 1, scale: 1, duration: .50, ease: "power2.out" }, 0)
           .to(titleEl, { yPercent: 0, duration: .68, ease: "power3.out" }, .22)
           .to(titleEl, { letterSpacing: ".1em", duration: .95, ease: "power2.out" }, .26)
-          .to(tcEl,    { opacity: 1, duration: .30, ease: "power1.out" }, .52)
-          .to(clock, {
-            f: 576, duration: .55, ease: "power2.out",
-            onUpdate(){ if(tcNum) tcNum.textContent = fmt(clock.f); },
-            onComplete(){
-              if(tcNum) tcNum.textContent = "00:00:24:00";
-              if(tcTag) tcTag.classList.add("on");
-            }
-          }, .52)
+          .to(tcEl,    { opacity: 1, duration: .40, ease: "power1.out" }, .52)
           .fromTo(subEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .52, ease: "power2.out" }, .78)
           // 定格 0.4s 后：文字层整体上移淡出，与遮罩溶解同拍
           .to(stageEl, { y: -18, opacity: 0, duration: .34, ease: "power2.inOut" }, 1.56);
