@@ -336,12 +336,15 @@
     gap:20px;padding:0 24px;text-align:center;pointer-events:none;
     will-change:transform,opacity;
   }
-  /* 文字底下的一层极淡纸光：让细字从粒子云里读得出来，不遮挡画面 */
+  /* 文字底下的一层极淡纸光：让细字从粒子云里读得出来，不遮挡画面。
+     用纯渐变做柔边（原先的 blur(8px) 会随文字每帧重绘重新模糊，是开场掉帧的来源之一） */
   #splash .sp-stage::before{
     content:"";position:absolute;z-index:-1;
     width:min(720px,86vw);height:min(320px,46vh);border-radius:50%;
-    background:radial-gradient(closest-side,rgba(248,251,252,.86),rgba(248,251,252,.52) 56%,rgba(248,251,252,0) 100%);
-    filter:blur(8px);
+    background:
+      radial-gradient(closest-side,rgba(248,251,252,.76),rgba(248,251,252,.40) 42%,rgba(248,251,252,.14) 68%,rgba(248,251,252,0) 100%),
+      radial-gradient(closest-side,rgba(248,251,252,.34),rgba(248,251,252,0) 88%);
+    transform:translateZ(0);
   }
   /* 方形印章：极细描边 + 半透明白底，轻微落定 */
   #splash .sp-seal{
@@ -353,14 +356,27 @@
     font-family:var(--font-serif);font-size:33px;line-height:1;color:var(--accent-strong);
     opacity:0;transform:scale(1.12);
   }
-  /* 标题遮罩：overflow hidden → 从基线下方切出 */
-  #splash .sp-mask{overflow:hidden;padding:0 .1em}
+  /* 标题遮罩：overflow hidden → 从基线下方切出。左右留白要容得下字符外扩 */
+  #splash .sp-mask{overflow:hidden;padding:0 .7em}
   #splash .sp-title{
     margin:0;font-family:var(--font-serif);font-weight:500;
     font-size:clamp(24px,6.4vw,38px);line-height:1.28;
-    letter-spacing:.32em;color:var(--text-primary);
-    white-space:nowrap;transform:translateY(110%);
+    color:var(--text-primary);white-space:nowrap;
+    display:flex;justify-content:center;column-gap:.12em;
+    transform:translate3d(0,110%,0);will-change:transform;
   }
+  /* 逐字：字距收紧的过程用纯 transform 完成，
+     不再逐帧改写 letter-spacing（那会触发每帧文本重排，且让居中文本左右抽搐） */
+  #splash .sp-title span{
+    display:block;will-change:transform;
+    transform:translate3d(var(--sx,0),0,0);
+  }
+  #splash .sp-title span:nth-child(1){--sx:-.50em}
+  #splash .sp-title span:nth-child(2){--sx:-.30em}
+  #splash .sp-title span:nth-child(3){--sx:-.10em}
+  #splash .sp-title span:nth-child(4){--sx:.10em}
+  #splash .sp-title span:nth-child(5){--sx:.30em}
+  #splash .sp-title span:nth-child(6){--sx:.50em}
   /* 第二行：英文短句（等宽，宽字距），与下面中文副标并成一对外文/中文组 */
   #splash .sp-tc{
     display:flex;align-items:center;gap:9px;margin:2px 0 -7px;
@@ -371,6 +387,29 @@
   #splash .sp-sub{
     margin:0;font-size:13px;letter-spacing:.12em;line-height:1.6;
     color:rgba(58,84,108,.88);opacity:0;
+  }
+
+  /* ---------- 开屏文字入场：全部走 transform / opacity ----------
+     这类属性由合成线程按 vsync 插值，主线程被 WebGL 卡住时文字也不会跟着掉帧；
+     时间轴与粒子动效一一对应（0 / .22 / .26 / .52 / .78 / 1.56s） */
+  @keyframes spSealIn { from{opacity:0;transform:scale(1.12)} to{opacity:1;transform:scale(1)} }
+  @keyframes spTitleIn{ from{transform:translate3d(0,110%,0)} to{transform:translate3d(0,0,0)} }
+  @keyframes spCharIn { from{transform:translate3d(var(--sx,0),0,0)} to{transform:translate3d(0,0,0)} }
+  @keyframes spFadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes spSubIn  { from{opacity:0;transform:translate3d(0,8px,0)} to{opacity:1;transform:translate3d(0,0,0)} }
+  @keyframes spTextOut{ from{opacity:1;transform:translate3d(0,0,0)} to{opacity:0;transform:translate3d(0,-18px,0)} }
+
+  #splash.sp-play .sp-seal       {animation:spSealIn  .50s cubic-bezier(.22,1,.36,1) 0s    both}
+  #splash.sp-play .sp-title      {animation:spTitleIn .68s cubic-bezier(.16,1,.30,1) .22s  both}
+  #splash.sp-play .sp-title span {animation:spCharIn  .72s cubic-bezier(.16,1,.30,1) .26s  both}
+  #splash.sp-play .sp-tc         {animation:spFadeIn  .40s ease-out                 .52s  both}
+  #splash.sp-play .sp-sub        {animation:spSubIn   .52s cubic-bezier(.22,1,.36,1) .78s both}
+  /* 定格 0.4s 后整层上移淡出，与遮罩溶解同拍 */
+  #splash.sp-play .sp-stage      {animation:spTextOut .34s cubic-bezier(.40,0,.50,1) 1.56s both}
+  /* SKIP：停在当前画面并快速淡出，不必等文字动画走完 */
+  #splash.sp-out .sp-stage{
+    animation:none;opacity:0;transform:translate3d(0,0,0);
+    transition:opacity .20s linear;
   }
   /* 右下角：极简低对比 SKIP */
   #splash .sp-skip{
@@ -389,7 +428,7 @@
   @media(max-width:520px){
     #splash .sp-stage{gap:14px;padding:0 20px}
     #splash .sp-seal{width:54px;height:54px;font-size:28px}
-    #splash .sp-title{font-size:24px;letter-spacing:.24em}
+    #splash .sp-title{font-size:24px;column-gap:.1em}
     #splash .sp-sub{font-size:12px;letter-spacing:.1em}
     #splash .sp-skip{right:18px;bottom:16px}
   }
@@ -925,7 +964,7 @@
   <canvas id="splashCanvas" aria-hidden="true"></canvas>
   <div class="sp-stage" aria-hidden="true">
     <div class="sp-seal">徐</div>
-    <div class="sp-mask"><div class="sp-title">XUJIAN</div></div>
+    <div class="sp-mask"><div class="sp-title"><span>X</span><span>U</span><span>J</span><span>I</span><span>A</span><span>N</span></div></div>
     <div class="sp-tc"><span class="sp-tc-num">AI visual production</span></div>
     <p class="sp-sub">AI视觉制作</p>
   </div>
@@ -2476,6 +2515,11 @@
       points.frustumCulled = false;
       scene.add(points);
 
+      // ---------- 预编译着色器 ----------
+      // 着色器编译是同步的几十到上百毫秒，若留到首帧才做，
+      // 这笔开销正好砸在标题切入的瞬间 —— 提前到这里，用户只看到底色
+      try{ renderer.compile(scene, camera); }catch(e){}
+
       // ---------- 渲染循环 ----------
       const clock = new THREE.Clock();
       let tAcc = 0;
@@ -2504,29 +2548,19 @@
       }
 
       // ============================================================
-      //  文字动效（0.00–2.02s）：印章落定 → 标题基线切出 → 时间码 → 副标 → 退场
-      //  与粒子同一时间轴：文字定格 0.4s 后随遮罩一起柔和淡出
+      //  文字动效（0.00–1.90s）：印章落定 → 标题基线切出 → 英文 → 副标 → 退场
+      //  全部由 CSS 合成动画驱动（见 #splash.sp-play 规则），不走 GSAP，
+      //  这样即使主线程被 WebGL 首帧占满，文字仍按 vsync 平滑推进
       // ============================================================
       const stageEl = splash.querySelector(".sp-stage");
-      const sealEl  = splash.querySelector(".sp-seal");
-      const titleEl = splash.querySelector(".sp-title");
-      const tcEl    = splash.querySelector(".sp-tc");
-      const subEl   = splash.querySelector(".sp-sub");
-      let textTl = null;
+      let textStarted = false;
 
       function playText(){
-        if(!stageEl || !titleEl) return null;
-        gsap.set(titleEl, { yPercent: 110, y: 0 });
-        textTl = gsap.timeline();
-        textTl
-          .to(sealEl,  { opacity: 1, scale: 1, duration: .50, ease: "power2.out" }, 0)
-          .to(titleEl, { yPercent: 0, duration: .68, ease: "power3.out" }, .22)
-          .to(titleEl, { letterSpacing: ".1em", duration: .95, ease: "power2.out" }, .26)
-          .to(tcEl,    { opacity: 1, duration: .40, ease: "power1.out" }, .52)
-          .fromTo(subEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .52, ease: "power2.out" }, .78)
-          // 定格 0.4s 后：文字层整体上移淡出，与遮罩溶解同拍
-          .to(stageEl, { y: -18, opacity: 0, duration: .34, ease: "power2.inOut" }, 1.56);
-        return textTl;
+        if(!stageEl || textStarted) return null;
+        textStarted = true;
+        splash.classList.remove("sp-out");
+        splash.classList.add("sp-play");
+        return null;
       }
 
       // ---------- 时间轴（一镜到底 · 总 2.10s） ----------
@@ -2550,8 +2584,11 @@
         skipBtn.addEventListener("click", ()=>{
           if(finished) return;
           tl.kill();
-          if(textTl) textTl.kill();
-          if(stageEl) gsap.to(stageEl, { opacity: 0, duration: .22, ease: "power1.out" });
+          // 撤掉入场动画，整层停在当前画面快速淡出（不必等文字动画走完）
+          if(stageEl){
+            splash.classList.remove("sp-play");
+            splash.classList.add("sp-out");
+          }
           dissolve();
           gsap.to(anim, { uDim:0, duration:0.30, ease:"power2.in" });
           setTimeout(finish, 340);
