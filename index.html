@@ -131,6 +131,19 @@
     --ds-caustic-c:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%201200%22%3E%0A%3Cdefs%3E%3Cfilter%20id%3D%22w%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%0A%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.008%200.016%22%20numOctaves%3D%224%22%20seed%3D%2267%22%20result%3D%22t%22%2F%3E%0A%3CfeSpecularLighting%20in%3D%22t%22%20surfaceScale%3D%229%22%20specularConstant%3D%221.3%22%20specularExponent%3D%2230%22%20lighting-color%3D%22%23ffffff%22%20result%3D%22s%22%3E%0A%3CfePointLight%20x%3D%22600%22%20y%3D%22880%22%20z%3D%22320%22%2F%3E%0A%3C%2FfeSpecularLighting%3E%0A%3CfeComposite%20in%3D%22s%22%20in2%3D%22SourceGraphic%22%20operator%3D%22in%22%2F%3E%0A%3C%2Ffilter%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%221200%22%20height%3D%221200%22%20fill%3D%22%23ffffff%22%20filter%3D%22url%28%23w%29%22%2F%3E%3C%2Fsvg%3E");
   }
 
+  /* ---- 动效层：静态底色常驻，动效层等开屏结束后统一渐显 ---- */
+  /*    开屏揭开的是「底色」，随后光带 / 流体 / 水波 / 光尘再缓缓浮上来，
+        避免开屏一消失、整片背景瞬间从静止弹到运动状态。 */
+  #deep-sea-bg .ds-motion{
+    position:absolute;inset:0;pointer-events:none;
+    opacity:0;will-change:opacity;
+    transition:opacity 2.8s cubic-bezier(.32,0,.24,1);
+    /* 脚本异常兜底：若 ready 始终没挂上，8 秒后直接补显，不留空白 */
+    animation:dsMotionFailsafe 1ms step-end 8s forwards;
+  }
+  body.ready #deep-sea-bg .ds-motion{opacity:1;animation:none}
+  @keyframes dsMotionFailsafe{from{opacity:0}to{opacity:1}}
+
   /* ---- 0. 基础色域：上亮下沉，底部留出深海的重量 ---- */
   #deep-sea-bg .ds-base{
     position:absolute;inset:-6%;
@@ -281,6 +294,7 @@
     #deep-sea-bg .c1{opacity:.085}
   }
   @media (prefers-reduced-motion: reduce){
+    #deep-sea-bg .ds-motion{opacity:1;transition:none;animation:none}
     #deep-sea-bg .ds-particles{opacity:1}
     #deep-sea-bg .ds-vignette{opacity:.9}
   }
@@ -880,24 +894,29 @@
 <div id="deep-sea-bg" aria-hidden="true">
   <div class="ds-base"></div>
 
-  <!-- 远景：光雾已并入静态底色；只保留光带与大流层 -->
-  <div class="ds-layer ds-far">
-    <div class="ds-ray r1"></div>
-    <div class="ds-sheet s1"></div>
-  </div>
+  <!-- 动效层：开屏结束后整体渐显 -->
+  <div class="ds-motion">
 
-  <!-- 中景：流体色团 / 水波折射（视差适中；色团可被滚动事件扰动） -->
-  <div class="ds-layer ds-mid">
-    <canvas class="ds-fluid" id="dsFluid"></canvas>
-    <div class="ds-caustics c1"></div>
-  </div>
+    <!-- 远景：光雾已并入静态底色；只保留光带与大流层 -->
+    <div class="ds-layer ds-far">
+      <div class="ds-ray r1"></div>
+      <div class="ds-sheet s1"></div>
+    </div>
 
-  <!-- 冰川白薄雾：位于中景之上、光尘之下 -->
-  <div class="ds-veil"></div>
+    <!-- 中景：流体色团 / 水波折射（视差适中；色团可被滚动事件扰动） -->
+    <div class="ds-layer ds-mid">
+      <canvas class="ds-fluid" id="dsFluid"></canvas>
+      <div class="ds-caustics c1"></div>
+    </div>
 
-  <!-- 近景：漂浮光尘粒子（前景柔光并入静态底色） -->
-  <div class="ds-layer ds-near">
-    <canvas class="ds-particles" id="dsParticles" width="1600" height="900"></canvas>
+    <!-- 冰川白薄雾：位于中景之上、光尘之下 -->
+    <div class="ds-veil"></div>
+
+    <!-- 近景：漂浮光尘粒子（前景柔光并入静态底色） -->
+    <div class="ds-layer ds-near">
+      <canvas class="ds-particles" id="dsParticles" width="1600" height="900"></canvas>
+    </div>
+
   </div>
 
   <div class="ds-vignette"></div>
@@ -2644,7 +2663,7 @@
         el: el, blob: !!o.blob,
         x: rnd(-6, 6), y: rnd(-6, 6), vx: 0, vy: 0,
         rot: rnd(-5, 5), rv: 0,
-        dsq: 0, dsk: 0, opBoost: 0,
+        dsq: 0, dsk: 0, opBoost: 0, ov: 0,
         amp: o.amp, k: o.k, sAmp: o.s, rotAmp: o.r, skewAmp: o.skew || 0,
         opBase: op, opAmp: o.op || 0,
         mirror: o.mirror || 1,
@@ -2730,11 +2749,13 @@
     }
     function resizeFluid(){
       if(!fluid || !fctx) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      // 色团是极柔的径向渐变，背衬降采样后由浏览器线性放大，肉眼无差；
+      // 换来的是 60fps 逐帧重绘时填充量只有原来的 1/4，位移不再呈台阶也不会掉帧。
+      var scale = 0.5;
       var W = innerWidth, H = innerHeight;
-      var cw = Math.max(1, Math.round(W * dpr)), ch = Math.max(1, Math.round(H * dpr));
+      var cw = Math.max(1, Math.round(W * scale)), ch = Math.max(1, Math.round(H * scale));
       if(fluid.width !== cw || fluid.height !== ch){ fluid.width = cw; fluid.height = ch; }
-      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fctx.setTransform(scale, 0, 0, scale, 0, 0);
     }
     function drawFluid(){
       if(!fctx || !fluid) return;
@@ -2834,7 +2855,7 @@
         var fr = clamp(dt * 60, 0.2, 2.4);   // 帧长归一，掉帧时运动速度不跳变
 
         // 用极短残影模拟水流拖尾：静止时几乎无痕，快速滚动时略微加长
-        var baseFade = clamp(0.36 - energy * 0.2, 0.12, 0.4);
+        var baseFade = clamp(0.36 - energy * 0.13, 0.16, 0.4);
         var fade = 1 - Math.pow(1 - baseFade, fr);   // 帧长归一：30/60fps 残影一致
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = "rgba(0,0,0," + fade.toFixed(3) + ")";
@@ -2887,7 +2908,7 @@
           if(edge <= 0.001) continue;
 
           var boost = p.spark ? 1.45 : 1;
-          var alpha = clamp(p.a * boost * (0.74 + 0.26 * Math.sin(ts * 0.6 + p.tw)) * (1 + energy * 0.4) * edge, 0, 0.85);
+          var alpha = clamp(p.a * boost * (0.74 + 0.26 * Math.sin(ts * 0.6 + p.tw)) * (1 + energy * 0.22) * edge, 0, 0.85);
           var size = p.r * (p.d > 0.87 ? 3.8 : 4.6) * (p.spark ? 1.25 : 1);
           ctx.globalAlpha = alpha;
           ctx.drawImage(sprites[p.spr], p.x - size * 0.5, p.y - size * 0.5, size, size);
@@ -2956,7 +2977,7 @@
     }
 
     /* ---------------- 逐帧积分 ---------------- */
-    function stepMovers(t, dt, vel){
+    function stepMovers(t, dt, vel, gain){
       var time = t * 0.001;
       var W = window.innerWidth, H = window.innerHeight;
 
@@ -2979,14 +3000,17 @@
 
         // ① 滚动外力：把速度拉向一个与滚动速度相关的目标值。
         //    滚得越快牵引越强；停止后目标归零，速度自然衰减 —— 但位移不复位。
+        //    牵引做低通 + 上限，滚动停下的瞬间不会出现"急刹"式的速度台阶。
         var tx = vel * m.respX * m.k * 0.021;
         var ty = vel * m.respY * m.k * 0.021;
-        m.vx += (tx - m.vx) * 0.035 * m.k * fk;
-        m.vy += (ty - m.vy) * 0.035 * m.k * fk;
+        var pull = clamp(0.026 * m.k * fk, 0, 0.10);
+        m.vx += (tx - m.vx) * pull;
+        m.vy += (ty - m.vy) * pull;
 
         // ② 持续流场力：永不重复的慢漂移 / 拉伸来源
-        m.vx += (nx * m.amp + curX * 0.75) * dt;
-        m.vy += (ny * m.amp * 0.82 + curY * 0.75) * dt;
+        //    gain 让动效从静止缓缓起势，而不是开屏一撤就满速运行
+        m.vx += (nx * m.amp * 0.72 + curX * 0.72) * dt * gain;
+        m.vy += (ny * m.amp * 0.59 + curY * 0.72) * dt * gain;
 
         // ③ 软边界：只在接近画面外缘时产生回推力（力，不是坐标复位）
         var limX = m.bx * W, limY = m.by * H;
@@ -2996,7 +3020,8 @@
         else if(m.y < -limY) m.vy -= (m.y + limY) * 0.75 * dt;
 
         // 速度阻尼：外力消失后速度衰减，已产生的位移保留
-        var damp = Math.pow(0.42, dt);
+        // 阻尼放缓 → 速度记忆更长，运动是"漂"着走，而不是走一步停半步
+        var damp = Math.pow(0.58, dt);
         m.vx *= damp;
         m.vy *= damp;
 
@@ -3004,22 +3029,27 @@
         m.y += m.vy * dt;
 
         // ④ 旋转：带惯性累积，方向可被扰动改变但永不归零
-        m.rv += nr * m.rotAmp * dt;
-        m.rv *= Math.pow(0.35, dt);
+        m.rv += nr * m.rotAmp * dt * gain;
+        m.rv *= Math.pow(0.48, dt);
         m.rot += m.rv * dt;
 
         // ⑤ 形态：两组独立噪声 + 扰动残量 → 持续拉伸、收缩、剪切
         var fa = noise(m.seed + 211.9 + px * 0.72, 5.5 + py * 0.91);
         var fb = noise(m.seed + 317.3 + px * 0.64, 92.1 + py * 0.83);
         var fs = noise(m.seed + 421.7 + px * 0.58, 41.3 + py * 0.69);
-        var sx = clamp(1 + fa * m.sAmp + m.dsq, 0.62, 1.48);
-        var sy = clamp(1 + fb * m.sAmp + m.dsq, 0.62, 1.48);
-        var sk = m.skewAmp ? fs * m.skewAmp + m.dsk : 0;
+        var sx = clamp(1 + (fa * m.sAmp) * gain + m.dsq, 0.62, 1.48);
+        var sy = clamp(1 + (fb * m.sAmp) * gain + m.dsq, 0.62, 1.48);
+        var sk = m.skewAmp ? fs * m.skewAmp * gain + m.dsk : 0;
 
         // 扰动残量缓慢衰减（衰减的是作用力，不是形态本身）
         m.dsq *= Math.pow(0.5, dt);
         m.dsk *= Math.pow(0.42, dt);
         m.opBoost *= Math.pow(0.45, dt);
+
+        // ⑥ 呼吸感透明度：噪声目标做时间常数低通。
+        //    原来逐帧直接取噪声，alpha 每帧都在 ±10% 上下跳，观感就是"抖"
+        var ovT = noise(m.seed + 509.1 + px * 0.5, 13.9 + py * 0.6);
+        m.ov += (ovT - m.ov) * clamp(dt / 0.8, 0, 0.14);
 
         if(m.el){
           var tr = "translate3d(" + m.x.toFixed(1) + "px," + m.y.toFixed(1) + "px,0)" +
@@ -3028,13 +3058,11 @@
           tr += " scale(" + (sx * m.mirror).toFixed(3) + "," + sy.toFixed(3) + ")";
           m.el.style.transform = tr;
           if(m.opAmp){
-            var ov = noise(m.seed + 509.1 + px * 0.5, 13.9 + py * 0.6);
-            m.el.style.opacity = clamp(m.opBase * (1 + ov * m.opAmp + m.opBoost), 0, 1).toFixed(3);
+            m.el.style.opacity = clamp(m.opBase * (1 + m.ov * m.opAmp + m.opBoost), 0, 1).toFixed(3);
           }
         } else {
           // 画布色团：形态与透明度留给 drawFluid 一次性绘制
           m.sx = sx; m.sy = sy; m.sk = sk;
-          if(m.opAmp) m.ov = noise(m.seed + 509.1 + px * 0.5, 13.9 + py * 0.6);
         }
       }
 
@@ -3052,21 +3080,21 @@
         var fall = 1 - dist / R;
         if(fall <= 0) continue;
 
-        var f = Math.min(fall * fall * power * 180, 210) * m.k;
+        var f = Math.min(fall * fall * power * 150, 120) * m.k;
         var ux = dx / dist, uy = dy / dist;
         m.vx += (ux * 0.6 + rnd(-0.3, 0.3)) * f;
         m.vy += (uy * 0.6 + rnd(-0.3, 0.3)) * f;
-        m.rv += rnd(-1, 1) * f * 0.03;
-        m.dsq += rnd(-0.05, 0.08) * fall * power;
-        m.dsk += rnd(-3.5, 3.5) * fall * power;
-        if(m.opAmp) m.opBoost += fall * power * 0.22;
+        m.rv += rnd(-1, 1) * f * 0.02;
+        m.dsq += rnd(-0.04, 0.06) * fall * power;
+        m.dsk += rnd(-2.2, 2.2) * fall * power;
+        if(m.opAmp) m.opBoost += fall * power * 0.12;
       }
     }
 
     function fire(e){
       var W = window.innerWidth, H = window.innerHeight;
       var cx = rnd(0.06, 0.94) * W, cy = rnd(0.08, 0.96) * H;
-      var power = (0.55 + Math.random() * 0.75) * (0.65 + e * 1.5);
+      var power = (0.45 + Math.random() * 0.55) * (0.70 + e * 1.15);
       var R = (280 + Math.random() * 470) * (0.85 + e * 0.5);
 
       pocket(cx, cy, R, power);
@@ -3094,6 +3122,7 @@
     /* ---------------- 主循环 ---------------- */
     var raf = 0, prev = 0, lastY = 0, lastStep = 0;
     var vel = 0, energy = 0, lastScrollAt = -1e9, lastPulse = -1e9, gap = 800, booted = false;
+    var gainFrom = 0, gain = 0;
 
     function frame(t){
       raf = requestAnimationFrame(frame);
@@ -3113,24 +3142,31 @@
       var target = clamp(Math.abs(vel) / 34, 0, 1);
       energy += (target - energy) * (target > energy ? 0.2 : 0.05);
 
-      // 开屏期间不占用 GPU：直接返回，不推进流体状态（此时背景不可见）
-      if(document.body.classList.contains("intro")) return;
+      // 开屏未揭开前不推进状态；一开始溶解（ready）就接着走，
+      // 让运动藏在渐显里，揭开后不会出现"啪"地启动的台阶
+      if(!document.body.classList.contains("ready")) return;
 
-      // 慢流体不需要 60/120Hz 刷新：约 30fps 更新一次状态与画布，
-      // 滚动速度仍在每次 rAF 中采样，外力响应不受限速影响。
-      if(t - lastStep < 30) return;
+      // 起势：约 2 秒内把位移 / 旋转 / 形变幅度从 0 平滑推到满值
+      if(!gainFrom) gainFrom = t;
+      var gp = clamp((t - gainFrom) / 2000, 0, 1);
+      gain = gp * gp * (3 - 2 * gp);
+
+      // 60fps 更新一次状态与画布。
+      // 原来 30fps 的节流会让这些超大尺寸的柔化渐变层出现台阶式位移，
+      // 观感就是"僵、一卡一卡"；同时把 dt 上限收到 34ms，掉帧也不会一步跨太远。
+      if(t - lastStep < 15.5) return;
       var sdt = (t - lastStep) / 1000;
       lastStep = t;
-      if(sdt > 0.05) sdt = 0.05;
+      if(sdt > 0.034) sdt = 0.034;
 
-      stepMovers(t, sdt, vel);
+      stepMovers(t, sdt, vel, gain);
       drawFluid();
 
       if(PS && !booted){ PS.boot(); booted = true; }
       if(PS) PS.step(t, energy, sdt, flow);
 
-      // 滚动时持续施加外力，带随机冷却，避免连续轰炸
-      if((t - lastScrollAt) < 300 && energy > 0.05 && (t - lastPulse) > gap){
+      // 滚动时持续施加外力，带随机冷却，避免连续轰炸；起势阶段先不打扰
+      if(gain > 0.6 && (t - lastScrollAt) < 300 && energy > 0.05 && (t - lastPulse) > gap){
         fire(energy);
         lastPulse = t;
         gap = clamp(1060 - energy * 540 + Math.random() * 520, 380, 1600);
