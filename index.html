@@ -1661,14 +1661,21 @@
     function makeFlower(){
       var g = document.createElementNS(ns,"g");
       g.setAttribute("class","about-vine-flower");
+      // 每片花瓣长度/宽度/夹角都不同，花形不对称，旋转后朝向差异明显
+      var base = rnd()*360;
       for(var i=0;i<5;i++){
         var petal = document.createElementNS(ns,"ellipse");
-        petal.setAttribute("cx","0"); petal.setAttribute("cy","-4.2");
-        petal.setAttribute("rx","2.5"); petal.setAttribute("ry","4.4");
-        petal.setAttribute("transform","rotate("+(i*72)+")");
+        var len = 4.4+rnd()*1.8, wid = 2.4+rnd()*1.0;
+        petal.setAttribute("cx",((rnd()-.5)*.8).toFixed(2));
+        petal.setAttribute("cy",(-len).toFixed(2));
+        petal.setAttribute("rx",wid.toFixed(2));
+        petal.setAttribute("ry",len.toFixed(2));
+        petal.setAttribute("transform","rotate("+(base+i*72+(rnd()-.5)*16).toFixed(1)+")");
         g.appendChild(petal);
       }
       var core = document.createElementNS(ns,"circle");
+      core.setAttribute("cx",((rnd()-.5)*.9).toFixed(2));
+      core.setAttribute("cy",((rnd()-.5)*.9).toFixed(2));
       core.setAttribute("r","1.7");
       g.appendChild(core);
       return g;
@@ -1773,8 +1780,8 @@
         v.stem.style.strokeDasharray = v.L+" "+v.L;
 
         if(!v.decor.length){
+          // 叶片：不规则间距铺满全长
           var leafFs = [.04,.13,.22,.31,.40,.49,.58,.67,.76,.85,.95];
-          var flowerFs = [.08,.29,.50,.71,.93];
           leafFs.forEach(function(base){
             var f = clamp01(base+(rnd()-.5)*.035);
             var g = makeLeaf(); svg.appendChild(g);
@@ -1783,12 +1790,20 @@
               side:rnd()>.5?1:-1, scale:.60+rnd()*.26, tilt:34+rnd()*42
             });
           });
-          flowerFs.forEach(function(base){
-            var f = clamp01(base+(rnd()-.5)*.03);
+          // 花朵：每条藤独立随机撒点，带最小间距，避免一窝一窝扎堆
+          var flowerFs = [], FC = 9, GAP = .055;
+          for(var fi=0;fi<FC;fi++){
+            var f, tries = 0;
+            do { f = .06+rnd()*.88; tries++; }
+            while(tries<40 && flowerFs.some(function(x){ return Math.abs(x-f)<GAP; }));
+            flowerFs.push(f);
+          }
+          flowerFs.sort(function(a,b){ return a-b; });
+          flowerFs.forEach(function(f){
             var g = makeFlower(); svg.appendChild(g);
             v.decor.push({
               el:g, f:f, type:"flower",
-              scale:.74+rnd()*.30, spin:rnd()*360
+              scale:.82+rnd()*.38, spin:rnd()*360
             });
           });
         }
