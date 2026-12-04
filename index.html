@@ -561,19 +561,6 @@
     margin:0;max-width:62ch;color:#3f4a54;font-size:16px;line-height:1.8;font-weight:400;
   }
   #about .about-row--02 .about-body p{max-width:58ch}
-  /* 工具名作为文字重点：开放式排列，不做圆角卡片 */
-  #about .about-tools{
-    margin-top:22px;padding-top:16px;border-top:1px dashed rgba(74,108,140,.16);
-    display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;
-  }
-  #about .about-tools-label{
-    flex:0 0 100%;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
-    color:var(--ab-mauve);margin-bottom:2px;
-  }
-  #about .about-tools span:not(.about-tools-label){font-size:14px;color:var(--ab-indigo);font-weight:400}
-  #about .about-tools .tool-key{font-size:19px;font-weight:600;color:var(--ab-teal);letter-spacing:.01em}
-  #about .about-tools .tool-sub{color:var(--ab-mauve);font-size:12px}
-  #about .about-tools .tool-sep{color:var(--ab-salt);font-family:var(--font-mono)}
   /* 第二组局部放大 */
   #about .about-focus{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin:0 0 16px;max-width:62ch}
   #about .about-focus strong{
@@ -610,7 +597,6 @@
     #about .about-num{font-size:60px}
     #about .about-body h3{font-size:22px}
     #about .about-body p{font-size:15px}
-    #about .about-tools .tool-key{font-size:17px}
     #about .about-focus strong{font-size:24px}
     #about .about-flow-list{gap:6px}
     #about .flow-num{font-size:20px}
@@ -624,8 +610,6 @@
     #about .about-num{font-size:46px}
     #about .about-body p{font-size:14.5px;line-height:1.75}
     #about .about-focus strong{font-size:21px}
-    #about .about-tools{gap:6px 10px}
-    #about .about-tools .tool-key{font-size:16px}
     #about .about-flow-list{gap:4px}
     #about .flow-num{font-size:17px}
     #about .flow-name{font-size:11px}
@@ -978,14 +962,6 @@
       <div class="about-body">
         <h3>工具与技术能力</h3>
         <p>掌握多种主流 AI 工具，比如即梦、可灵、Lovart、MJ、NANO、libtv 等，以及 GPT、Gemini、DeepSeek Harness、WorkBuddy 等 Agent，具有较强的 Skill 制作及训练、工作流搭建等能力。</p>
-        <div class="about-tools" aria-label="工具与能力索引">
-          <span class="about-tools-label">工具索引</span>
-          <span class="tool-key">即梦</span><span class="tool-key">可灵</span><span>Lovart</span><span>MJ</span><span>NANO</span><span>libtv</span>
-          <span class="tool-sep">/</span>
-          <span class="tool-key">GPT</span><span>Gemini</span><span class="tool-key">DeepSeek Harness</span><span>WorkBuddy</span>
-          <span class="tool-sep">/</span>
-          <span class="tool-sub">Agent</span><span class="tool-sub">Skill</span><span class="tool-sub">工作流搭建</span>
-        </div>
       </div>
     </article>
     <article class="about-row about-row--02" data-stagger="3">
