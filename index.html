@@ -511,27 +511,119 @@
   .sec-count .cnt-min{display:none}
   .sec-head p{color:var(--text-muted);max-width:var(--measure);font-size:15px}
 
-  /* ---------- About（头像 → 印章徽记） ---------- */
-  .about-grid{display:grid;grid-template-columns:160px 1fr;gap:32px;align-items:start}
-  .about-photo{
-    width:160px;height:160px;border-radius:var(--radius-lg);position:relative;flex:none;
-    background:var(--bg-surface);
-    border:1px solid var(--border-subtle);
-    box-shadow:var(--shadow-md);
-    display:flex;align-items:center;justify-content:center;
+  /* ---------- About：杂志编辑式信息排版（仅作用于 #about） ---------- */
+  #about{
+    --ab-ice:#f7fbfd; --ab-salt:#8fb8cb; --ab-teal:#2c6673;
+    --ab-indigo:#334f6e; --ab-mauve:#8b809c;
+    --ab-line:rgba(74,108,140,.22);
   }
-  .about-photo .seal{
-    width:104px;height:104px;border-radius:var(--radius-sm);
-    border:2px solid var(--accent);
-    color:var(--accent);
-    display:flex;align-items:center;justify-content:center;
-    font-family:var(--font-serif);
-    font-size:52px;font-weight:700;line-height:1;
-    letter-spacing:.04em;
-    box-shadow:inset 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent-soft);
+  /* 第一层：标题 */
+  #about .sec-head{align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:0}
+  #about .sec-head .sec-idx{color:var(--ab-teal)}
+  #about .sec-head .sec-tag{
+    font-size:12px;letter-spacing:.22em;padding:3px 10px;
+    color:var(--ab-indigo);background:rgba(143,184,203,.12);
   }
-  .about-text h3{font-size:22px;margin-bottom:10px}
-  .about-text p{color:var(--text-secondary);margin-bottom:14px;font-weight:300;max-width:var(--measure)}
+  #about .sec-head h2{font-size:clamp(34px,4.2vw,50px);font-weight:500;letter-spacing:.03em}
+  #about .sec-head .sec-line{
+    min-width:60px;height:1px;
+    background:linear-gradient(90deg,var(--ab-salt),rgba(143,184,203,.10) 68%,transparent);
+  }
+  #about .sec-head .sec-count{color:var(--ab-mauve)}
+  #about .about-name{font-family:var(--font-serif);font-size:13px;letter-spacing:.08em;color:var(--ab-mauve)}
+  #about .about-head-rule{
+    flex:0 0 100%;height:1px;margin-top:20px;
+    background:linear-gradient(90deg,var(--ab-teal) 0 8%,var(--ab-line) 8% 100%);
+    transform:scaleX(0);transform-origin:left;transition:transform .9s var(--ease) .28s;
+  }
+  #about.reveal.in .about-head-rule{transform:scaleX(1)}
+  /* 第二层：不对称双栏 */
+  #about .about-editorial{margin-top:44px}
+  #about .about-row{display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:32px;padding:6px 0 38px}
+  #about .about-row + .about-row{border-top:1px solid var(--ab-line);padding-top:38px;margin-top:4px}
+  #about .about-index{position:relative;padding-top:2px}
+  #about .about-num{
+    display:block;font-family:var(--font-mono);font-size:clamp(62px,7vw,94px);
+    line-height:.9;font-weight:500;letter-spacing:-.04em;color:var(--ab-teal);opacity:.92;
+  }
+  #about .about-index::after{
+    content:"";position:absolute;left:0;top:calc(100% + 12px);width:44px;height:1px;
+    background:var(--ab-salt);transform:scaleX(0);transform-origin:left;
+    transition:transform .7s var(--ease) .4s;
+  }
+  #about.reveal.in .about-index::after{transform:scaleX(1)}
+  #about .about-body{min-width:0}
+  #about .about-body h3{
+    margin:0 0 14px;font-family:var(--font-serif);font-size:clamp(22px,2.4vw,30px);
+    font-weight:600;letter-spacing:.02em;color:var(--ab-indigo);
+  }
+  #about .about-body p{
+    margin:0;max-width:62ch;color:#3f4a54;font-size:16px;line-height:1.8;font-weight:400;
+  }
+  #about .about-row--02 .about-body p{max-width:58ch}
+  /* 工具名作为文字重点：开放式排列，不做圆角卡片 */
+  #about .about-tools{
+    margin-top:22px;padding-top:16px;border-top:1px dashed rgba(74,108,140,.16);
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;
+  }
+  #about .about-tools-label{
+    flex:0 0 100%;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
+    color:var(--ab-mauve);margin-bottom:2px;
+  }
+  #about .about-tools span:not(.about-tools-label){font-size:14px;color:var(--ab-indigo);font-weight:400}
+  #about .about-tools .tool-key{font-size:19px;font-weight:600;color:var(--ab-teal);letter-spacing:.01em}
+  #about .about-tools .tool-sub{color:var(--ab-mauve);font-size:12px}
+  #about .about-tools .tool-sep{color:var(--ab-salt);font-family:var(--font-mono)}
+  /* 第二组局部放大 */
+  #about .about-focus{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin:0 0 16px;max-width:62ch}
+  #about .about-focus strong{
+    font-family:var(--font-serif);font-size:clamp(24px,3vw,36px);font-weight:600;
+    color:var(--ab-teal);line-height:1.2;
+  }
+  #about .about-focus .focus-sep{color:var(--ab-salt);font-size:20px}
+  #about .about-focus small{font-size:13px;color:var(--ab-mauve);letter-spacing:.08em}
+  /* 第三层：制作环节 */
+  #about .about-flow{border-top:1px solid var(--ab-line);padding-top:26px;margin-top:2px}
+  #about .about-flow-head{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  #about .about-flow-head span{font-family:var(--font-mono);font-size:11px;letter-spacing:.16em;color:var(--ab-mauve)}
+  #about .about-flow-head i{flex:1;height:1px;background:linear-gradient(90deg,var(--ab-salt),transparent)}
+  #about .about-flow-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  #about .about-flow-list li{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}
+  #about .about-flow-list li:nth-child(even){transform:translateY(10px)}
+  #about .flow-num{font-family:var(--font-mono);font-size:clamp(22px,2.6vw,34px);color:var(--ab-salt);line-height:1}
+  #about .flow-name{font-size:15px;color:var(--ab-indigo);font-weight:500;white-space:nowrap}
+  #about .about-flow-list li:not(:last-child)::after{
+    content:"→";position:absolute;right:-4px;top:6px;color:var(--ab-salt);font-size:14px;
+  }
+  @media(max-width:768px){
+    #about .sec-head h2{font-size:34px}
+    #about .about-editorial{margin-top:32px}
+    #about .about-row{grid-template-columns:74px minmax(0,1fr);column-gap:20px;padding-bottom:30px}
+    #about .about-num{font-size:60px}
+    #about .about-body h3{font-size:22px}
+    #about .about-body p{font-size:15px}
+    #about .about-tools .tool-key{font-size:17px}
+    #about .about-focus strong{font-size:24px}
+    #about .about-flow-list{gap:6px}
+    #about .flow-num{font-size:20px}
+    #about .flow-name{font-size:12px}
+  }
+  @media(max-width:520px){
+    #about .sec-head{gap:10px}
+    #about .sec-head h2{font-size:30px}
+    #about .sec-head .sec-tag{font-size:10px;padding:2px 7px}
+    #about .about-row{grid-template-columns:56px minmax(0,1fr);column-gap:14px}
+    #about .about-num{font-size:46px}
+    #about .about-body p{font-size:14.5px;line-height:1.75}
+    #about .about-focus strong{font-size:21px}
+    #about .about-tools{gap:6px 10px}
+    #about .about-tools .tool-key{font-size:16px}
+    #about .about-flow-list{gap:4px}
+    #about .flow-num{font-size:17px}
+    #about .flow-name{font-size:11px}
+    #about .about-flow-list li:nth-child(even){transform:translateY(6px)}
+    #about .about-flow-list li:not(:last-child)::after{right:-2px;font-size:10px;top:4px}
+  }
 
   /* ---------- 作品轮播（循环滑动） ---------- */
   .cat-block{padding:24px 0}
@@ -862,21 +954,50 @@
   </div>
 </section>
 
-<!-- ===== ABOUT（头像缩小，无数据栏） ===== -->
+<!-- ===== ABOUT（杂志编辑式信息排版） ===== -->
 <section class="block wrap" id="about">
-  <header class="sec-head">
+  <header class="sec-head" data-stagger="1">
     <span class="sec-idx">00</span>
     <span class="sec-tag">About</span>
     <h2>关于我</h2>
     <span class="sec-line" aria-hidden="true"></span>
+    <span class="about-name">徐剑</span>
     <span class="sec-count">// Profile</span>
+    <span class="about-head-rule" aria-hidden="true"></span>
   </header>
-  <div class="about-grid">
-    <div class="about-photo" data-stagger="1"><span class="seal">徐</span></div>
-    <div class="about-text" data-stagger="2">
-      <h3>徐剑</h3>
-      <p>掌握多种主流 AI 工具，比如即梦、可灵、Lovart、MJ、NANO、libtv 等，以及 GPT、Gemini、DeepSeek Harness、WorkBuddy 等 Agent，具有较强的 Skill 制作及训练、工作流搭建等能力。</p>
-      <p>擅长 AI 漫剧及精品 AI 真人短剧的全流程制作，根据剧本制作分镜、资产、视频生成、剪辑等，能高效完成从创意构思到成品输出的各个环节，具备较强的 AI 内容创作与项目执行能力。</p>
+  <div class="about-editorial">
+    <article class="about-row about-row--01" data-stagger="2">
+      <div class="about-index"><span class="about-num">01</span></div>
+      <div class="about-body">
+        <h3>工具与技术能力</h3>
+        <p>掌握多种主流 AI 工具，比如即梦、可灵、Lovart、MJ、NANO、libtv 等，以及 GPT、Gemini、DeepSeek Harness、WorkBuddy 等 Agent，具有较强的 Skill 制作及训练、工作流搭建等能力。</p>
+        <div class="about-tools" aria-label="工具与能力索引">
+          <span class="about-tools-label">工具索引</span>
+          <span class="tool-key">即梦</span><span class="tool-key">可灵</span><span>Lovart</span><span>MJ</span><span>NANO</span><span>libtv</span>
+          <span class="tool-sep">/</span>
+          <span class="tool-key">GPT</span><span>Gemini</span><span class="tool-key">DeepSeek Harness</span><span>WorkBuddy</span>
+          <span class="tool-sep">/</span>
+          <span class="tool-sub">Agent</span><span class="tool-sub">Skill</span><span class="tool-sub">工作流搭建</span>
+        </div>
+      </div>
+    </article>
+    <article class="about-row about-row--02" data-stagger="3">
+      <div class="about-index"><span class="about-num">02</span></div>
+      <div class="about-body">
+        <h3>内容创作与项目执行</h3>
+        <p class="about-focus"><strong>AI 漫剧</strong><span class="focus-sep">/</span><strong>AI 真人短剧</strong><small>全流程制作</small></p>
+        <p>擅长 AI 漫剧及精品 AI 真人短剧的全流程制作，根据剧本制作分镜、资产、视频生成、剪辑等，能高效完成从创意构思到成品输出的各个环节，具备较强的 AI 内容创作与项目执行能力。</p>
+      </div>
+    </article>
+    <div class="about-flow" data-stagger="4">
+      <div class="about-flow-head"><span>制作环节</span><i aria-hidden="true"></i></div>
+      <ol class="about-flow-list">
+        <li><span class="flow-num">01</span><span class="flow-name">剧本</span></li>
+        <li><span class="flow-num">02</span><span class="flow-name">分镜</span></li>
+        <li><span class="flow-num">03</span><span class="flow-name">资产</span></li>
+        <li><span class="flow-num">04</span><span class="flow-name">视频生成</span></li>
+        <li><span class="flow-num">05</span><span class="flow-name">剪辑</span></li>
+      </ol>
     </div>
   </div>
 </section>
