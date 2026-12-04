@@ -1691,9 +1691,27 @@
     }
     function ensureVines(){
       if(vines.length) return;
+      // 每条藤一条水平渐变：两端透明、中段不透明，做羽化收尾
+      var defs = document.createElementNS(ns,"defs");
+      svg.appendChild(defs);
+      var colors = ["#5d7f6e","#6f8f7d","#4f7468"];
       for(var i=0;i<VINE_COUNT;i++){
+        var lg = document.createElementNS(ns,"linearGradient");
+        lg.setAttribute("id","aboutVineFade"+i);
+        lg.setAttribute("gradientUnits","objectBoundingBox");
+        lg.setAttribute("x1","0%"); lg.setAttribute("y1","0%");
+        lg.setAttribute("x2","100%"); lg.setAttribute("y2","0%");
+        [["0%","0"],["9%","1"],["91%","1"],["100%","0"]].forEach(function(st){
+          var s = document.createElementNS(ns,"stop");
+          s.setAttribute("offset",st[0]);
+          s.setAttribute("stop-color",colors[i]);
+          s.setAttribute("stop-opacity",st[1]);
+          lg.appendChild(s);
+        });
+        defs.appendChild(lg);
         var stem = document.createElementNS(ns,"path");
         stem.setAttribute("class","about-vine-stem v"+i);
+        stem.style.stroke = "url(#aboutVineFade"+i+")";
         svg.appendChild(stem);
         vines.push({stem:stem,decor:[],L:0});
       }
@@ -1736,9 +1754,15 @@
       svg.removeChild(spine);
       var R = W<520 ? 5 : 8.5;
       var period = Math.max(60, W*.105);
+      // 每条藤首尾各留不同空档，三条末端错开，不再收束于同一点
+      var trimStart = [0, .035, .070], trimEnd = [0, .030, .065];
       vines.forEach(function(v,vi){
         var phase = vi*Math.PI*2/3;
-        var pts = samples.map(function(s){
+        var seg = samples.slice(
+          Math.round(trimStart[vi]*STEPS),
+          STEPS+1-Math.round(trimEnd[vi]*STEPS)
+        );
+        var pts = seg.map(function(s){
           var th = s.len/period*Math.PI*2 + Math.sin(s.len/(period*1.7))*.55;
           var rr = R*(.82+.20*Math.sin(s.len/(period*2.3)+vi*1.7));
           var off = rr*Math.sin(th+phase);
@@ -1783,10 +1807,12 @@
         v.stem.style.strokeDashoffset = (v.L*(1-p)).toFixed(2);
         v.decor.forEach(function(d){
           var lp = clamp01((p-d.f)/.10);
+          // 端部羽化：越靠近藤蔓两端越淡，避免末端叶片突兀
+          var edge = Math.min(1, d.f/.10, (1-d.f)/.10);
           var sc = d.scale*lp;
           var rot = d.type==="leaf" ? d.pos.a+d.side*d.tilt+(1-lp)*d.side*18 : d.pos.a+d.spin;
           d.el.setAttribute("transform","translate("+d.pos.x.toFixed(1)+","+d.pos.y.toFixed(1)+") rotate("+rot.toFixed(1)+") scale("+sc.toFixed(3)+")");
-          d.el.style.opacity = lp.toFixed(3);
+          d.el.style.opacity = (lp*edge).toFixed(3);
         });
       });
     }
