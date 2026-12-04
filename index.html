@@ -390,8 +390,9 @@
   }
 
   /* ---------- 开屏文字入场：全部走 transform / opacity ----------
-     这类属性由合成线程按 vsync 插值，主线程被 WebGL 卡住时文字也不会跟着掉帧；
-     时间轴与粒子动效一一对应（0 / .22 / .26 / .52 / .78 / 1.56s） */
+     这类属性由合成线程按 vsync 插值，主线程被 WebGL 卡住时文字也不会跟着掉帧。
+     时间零点不是页面加载，而是粒子首帧画完之后（由 GSAP 时间轴 .34s 处放行），
+     所以文字永远在粒子之后出现（0.62 / .82 / .86 / 1.16 / 1.44 / 2.24s） */
   @keyframes spSealIn { from{opacity:0;transform:scale(1.12)} to{opacity:1;transform:scale(1)} }
   @keyframes spTitleIn{ from{transform:translate3d(0,110%,0)} to{transform:translate3d(0,0,0)} }
   @keyframes spCharIn { from{transform:translate3d(var(--sx,0),0,0)} to{transform:translate3d(0,0,0)} }
@@ -399,13 +400,13 @@
   @keyframes spSubIn  { from{opacity:0;transform:translate3d(0,8px,0)} to{opacity:1;transform:translate3d(0,0,0)} }
   @keyframes spTextOut{ from{opacity:1;transform:translate3d(0,0,0)} to{opacity:0;transform:translate3d(0,-18px,0)} }
 
-  #splash.sp-play .sp-seal       {animation:spSealIn  .50s cubic-bezier(.22,1,.36,1) 0s    both}
-  #splash.sp-play .sp-title      {animation:spTitleIn .68s cubic-bezier(.16,1,.30,1) .22s  both}
-  #splash.sp-play .sp-title span {animation:spCharIn  .72s cubic-bezier(.16,1,.30,1) .26s  both}
-  #splash.sp-play .sp-tc         {animation:spFadeIn  .40s ease-out                 .52s  both}
-  #splash.sp-play .sp-sub        {animation:spSubIn   .52s cubic-bezier(.22,1,.36,1) .78s both}
-  /* 定格 0.4s 后整层上移淡出，与遮罩溶解同拍 */
-  #splash.sp-play .sp-stage      {animation:spTextOut .34s cubic-bezier(.40,0,.50,1) 1.56s both}
+  #splash.sp-play .sp-seal       {animation:spSealIn  .56s cubic-bezier(.22,1,.36,1) 0s    both}
+  #splash.sp-play .sp-title      {animation:spTitleIn .76s cubic-bezier(.16,1,.30,1) .20s  both}
+  #splash.sp-play .sp-title span {animation:spCharIn  .82s cubic-bezier(.16,1,.30,1) .24s  both}
+  #splash.sp-play .sp-tc         {animation:spFadeIn  .44s ease-out                 .54s  both}
+  #splash.sp-play .sp-sub        {animation:spSubIn   .56s cubic-bezier(.22,1,.36,1) .82s both}
+  /* 定格后整层上移淡出，与遮罩溶解同拍 */
+  #splash.sp-play .sp-stage      {animation:spTextOut .36s cubic-bezier(.40,0,.50,1) 1.62s both}
   /* SKIP：停在当前画面并快速淡出，不必等文字动画走完 */
   #splash.sp-out .sp-stage{
     animation:none;opacity:0;transform:translate3d(0,0,0);
@@ -2563,20 +2564,25 @@
         return null;
       }
 
-      // ---------- 时间轴（一镜到底 · 总 2.10s） ----------
+      // ---------- 时间轴（一镜到底 · 总 2.80s） ----------
+      // 文字推迟到 0.62s 才放行：粒子丝带大约要流动这么久才铺满画面，
+      // 先把粒子交给观众，文字再落 —— 不会出现"文字已经动、粒子还没成形"的抢跑感
+      const SP_T = 0.62;
       const tl = gsap.timeline();
 
-      // ① 0.00–2.05 摄像机一次连续推进：单条缓动到底，
+      // ① 0.00–2.71 摄像机一次连续推进：单条缓动到底，
       //    避免多段补间在交界处反复归零速度（那会让镜头"一顿一顿"）
-      tl.to(cam, { z:37, x:1.8, y:-0.9, duration:2.05, ease:"sine.inOut" }, 0);
+      tl.to(cam, { z:37, x:1.8, y:-0.9, duration:2.71, ease:"sine.inOut" }, 0);
 
-      // ② 1.62 起：底色溶解，首页同步浮现；丝带旋出淡尽（运动始终连续）
-      tl.call(dissolve, [], 1.72)   // 文字擦除基本完成后，首屏才浮现
-        .to(anim, { uExit:1, duration:0.62, ease:"sine.inOut" }, 1.46)
-        .to(anim, { uDim:0,  duration:0.46, ease:"power1.out" }, 1.50)
-        .call(finish, [], 2.10);
+      // ② 粒子先出 → 文字后起（文字内部的入场时序见 .sp-play 的 CSS 动画）
+      tl.call(playText, [], SP_T);
 
-      playText();
+      // ③ 2.24 起文字上移淡出；2.40 底色溶解，首页同步浮现；丝带旋出淡尽
+      tl.call(dissolve, [], 2.40)   // 文字擦除基本完成后，首屏才浮现
+        .to(anim, { uExit:1, duration:0.66, ease:"sine.inOut" }, 2.14)
+        .to(anim, { uDim:0,  duration:0.48, ease:"power1.out" }, 2.18)
+        .call(finish, [], 2.80);
+
       render();
 
       // ---------- 跳过 ----------
