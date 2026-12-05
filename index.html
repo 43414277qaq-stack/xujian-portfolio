@@ -488,7 +488,10 @@
   }
   .nav-links a:not(.nav-cta).active::after{transform:scaleX(1)}
   .nav-cta{border:1px solid var(--accent);border-radius:var(--radius-full);padding:8px 18px;font-size:13px;color:var(--accent);transition:var(--dur-fast) var(--ease);cursor:pointer}
-  .nav-cta:hover{background:var(--accent);color:#fff}
+  .nav-links a.nav-cta:hover{background:var(--accent);color:#fff}
+  /* 胶囊即「联系」入口：滚到联系区时以实心态呼应 Scroll Spy
+     选择器要带上 .nav-links 前缀，否则会被 `.nav-links a.active` 的 color 覆盖成同色 */
+  .nav-links a.nav-cta.active{background:var(--accent);color:#fff;font-weight:400}
   .nav-cta:active{transform:scale(.96)}
   .burger{display:none;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;width:44px;height:44px;border-radius:var(--radius-sm)}
   .burger:hover{background:var(--accent-soft)}
@@ -986,8 +989,7 @@
     <nav class="nav-links" id="navLinks">
       <a href="#about">关于</a>
       <a href="#works">作品</a>
-      <a href="#contact">联系</a>
-      <a href="#contact" class="nav-cta">找我合作</a>
+      <a href="#contact" class="nav-cta">联系</a>
     </nav>
     <div class="burger" id="burger"><span></span><span></span><span></span></div>
   </div>
@@ -1975,8 +1977,8 @@
     onScroll();
     window.addEventListener("scroll", onScroll, {passive:true});
 
-    // Scroll Spy：根据当前所在板块高亮对应导航项
-    const navAnchors = Array.from(document.querySelectorAll(".nav-links a:not(.nav-cta)"));
+    // Scroll Spy：根据当前所在板块高亮对应导航项（胶囊「联系」同样参与）
+    const navAnchors = Array.from(document.querySelectorAll(".nav-links a"));
     const sections = navAnchors
       .map(a => document.querySelector(a.getAttribute("href")))
       .filter(Boolean);
