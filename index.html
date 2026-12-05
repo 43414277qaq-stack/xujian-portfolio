@@ -1009,7 +1009,7 @@
 <!-- ===== ABOUT（杂志编辑式信息排版） ===== -->
 <section class="block wrap" id="about">
   <header class="sec-head" data-stagger="1">
-    <span class="sec-idx">00</span>
+    <span class="sec-idx" aria-hidden="true"></span>
     <span class="sec-tag">About</span>
     <h2>关于我</h2>
     <span class="sec-line" aria-hidden="true"></span>
@@ -1389,7 +1389,7 @@
     section.className = "cat-block reveal";
     section.innerHTML = `
       <header class="sec-head">
-        <span class="sec-idx">${String(ci+1).padStart(2,"0")}</span>
+        <span class="sec-idx" aria-hidden="true"></span>
         <span class="sec-tag">${cat.tag}</span>
         <h2>${cat.name}</h2>
         <span class="sec-line" aria-hidden="true"></span>
