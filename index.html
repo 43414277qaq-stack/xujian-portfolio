@@ -1718,7 +1718,7 @@
 
     var VINE_COUNT = 3;
     var vines = [];
-    var swayEnergy = 0, swayT = 0, lastSway = 0, lastScrollY = window.scrollY;
+    var swayT = 0;
     var reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     var seed = 20261204;
     function rnd(){ seed = (seed*1664525+1013904223)%4294967296; return seed/4294967296; }
@@ -1774,14 +1774,14 @@
       var b = v.stem.getPointAtLength(Math.min(v.L,len+2));
       return { x:a.x, y:a.y, a:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI };
     }
-    // 每个叶花独立的摆动参数：相位、速度、静/动两档摆幅
+    // 每个叶花独立的摆动参数：主/次相位、角速度、摆幅
     function swayOf(d){
       if(!d.sway){
         d.sway = {
           ph: rnd()*Math.PI*2,
-          sp: .0011+rnd()*.0008,
-          idle: d.type==="leaf" ? 2.2+rnd()*1.1 : 1.5+rnd()*.9,
-          move: d.type==="leaf" ? 5.0+rnd()*1.8 : 3.6+rnd()*1.4
+          ph2: rnd()*Math.PI*2,
+          sp: .0012+rnd()*.0009,
+          amp: d.type==="leaf" ? 6.4+rnd()*3.8 : 4.6+rnd()*2.8
         };
       }
       return d.sway;
@@ -1924,35 +1924,32 @@
         });
       });
     }
-    // 摆动叠加在基础姿态上：幅度 = 静止基础值 + 滚动能量带来的增量
+    // 自主摆动：双频正弦叠加成倾角，再叠加一点横向/纵向漂移；
+    // 全部只由时间驱动，与页面滚动位置和速度无关
     function applySway(d,t){
       if(!d.base) return;
-      var amp = 0;
+      var b = d.base, amp = 0, ox = 0, oy = 0;
       if(!reduceMotion && t){
         var s = swayOf(d);
-        amp = (s.idle+(s.move-s.idle)*swayEnergy)*Math.sin(t*s.sp+s.ph);
+        var w = t*s.sp;
+        amp = s.amp*(Math.sin(w+s.ph) + .34*Math.sin(w*2.3+s.ph2));
+        ox = s.amp*.30*Math.sin(w*1.7+s.ph2+1.1);
+        oy = s.amp*.17*Math.cos(w*1.9+s.ph);
       }
-      var b = d.base;
-      d.el.setAttribute("transform","translate("+b.x.toFixed(1)+","+b.y.toFixed(1)+") rotate("+(b.rot+amp).toFixed(1)+") scale("+b.sc.toFixed(3)+")");
+      d.el.setAttribute("transform","translate("+(b.x+ox).toFixed(2)+","+(b.y+oy).toFixed(2)+") rotate("+(b.rot+amp).toFixed(1)+") scale("+b.sc.toFixed(3)+")");
       d.el.style.opacity = b.op.toFixed(3);
     }
     var swayTicking = false;
     function swayFrame(){
-      // 限速约 30fps：静止时持续轻摆，滚动时摆动加大；40+ 个元素无需 60fps
+      // 限速约 30fps：静止时持续轻摆；40+ 个元素无需 60fps
       requestAnimationFrame(swayFrame);
       var now = performance.now();
       if(now-swayT<32) return;
-      var dt = now-swayT; swayT = now;
-      // 滚动能量缓慢衰减，停下后摆幅回到静止幅度，不影响生长进度
-      swayEnergy *= Math.pow(.94, dt/16);
-      if(swayEnergy<.002) swayEnergy = 0;
+      swayT = now;
       vines.forEach(function(v){ v.decor.forEach(function(d){ applySway(d,now); }); });
     }
     var ticking = false;
     function onScroll(){
-      var dy = Math.abs(window.scrollY-lastScrollY);
-      lastScrollY = window.scrollY;
-      swayEnergy = Math.min(1, swayEnergy+dy/240);
       if(ticking) return;
       ticking = true;
       requestAnimationFrame(function(){ ticking=false; update(); });
