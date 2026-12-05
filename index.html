@@ -1792,7 +1792,8 @@
           ph: rnd()*Math.PI*2,
           ph2: rnd()*Math.PI*2,
           sp: .0010+rnd()*.0007,
-          amp: d.type==="leaf" ? 3.0+rnd()*1.3 : 2.2+rnd()*1.1
+          // 叶片峰峰摆幅约 12~15°，花朵仍保持轻颤
+          amp: d.type==="leaf" ? 5.1+rnd()*1.3 : 2.2+rnd()*1.1
         };
       }
       return d.sway;
