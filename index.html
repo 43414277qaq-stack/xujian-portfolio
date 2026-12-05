@@ -2871,10 +2871,6 @@
         mirror: o.mirror || 1,
         speed: o.speed || rnd(0.05, 0.105),
         seed: rnd(0, 420),
-        respX: rnd(-0.65, 0.65),
-        respY: (Math.random() < 0.5 ? -1 : 1) * rnd(0.55, 1),
-        // 滚动位移的景深系数：正负交错 + 幅度随机 → 远近视差，不是整片一起平移
-        par: (Math.random() < 0.5 ? -1 : 1) * rnd(0.34, 0.92),
         bx: o.bx, by: o.by,
         w: el.offsetWidth, h: el.offsetHeight, ox: el.offsetLeft, oy: el.offsetTop
       };
@@ -2934,7 +2930,6 @@
         amp:cfg.amp, k:cfg.k, sAmp:cfg.s, rotAmp:cfg.r, skewAmp:cfg.skew,
         opBase:1, opAmp:cfg.op, mirror:1,
         speed:rnd(.05,.105), seed:rnd(0,420),
-        respX:rnd(-.65,.65), respY:(Math.random()<.5?-1:1)*rnd(.55,1),
         bx:cfg.bx, by:cfg.by, w:0, h:0, ox:0, oy:0,
         sx:1, sy:1, sk:0
       };
@@ -3054,13 +3049,13 @@
         ready = true;
       }
 
-      function step(t, energy, dt, flow){
+      function step(t, dt, flow){
         if(!ready) build();
         var ts = t * 0.001;
         var fr = clamp(dt * 60, 0.2, 2.4);   // 帧长归一，掉帧时运动速度不跳变
 
-        // 用极短残影模拟水流拖尾：静止时几乎无痕，快速滚动时略微加长
-        var baseFade = clamp(0.36 - energy * 0.13, 0.16, 0.4);
+        // 用极短残影模拟水流拖尾：固定值，与滚动无关，滚动时水纹形态保持一致
+        var baseFade = 0.36;
         var fade = 1 - Math.pow(1 - baseFade, fr);   // 帧长归一：30/60fps 残影一致
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = "rgba(0,0,0," + fade.toFixed(3) + ")";
@@ -3113,7 +3108,7 @@
           if(edge <= 0.001) continue;
 
           var boost = p.spark ? 1.45 : 1;
-          var alpha = clamp(p.a * boost * (0.74 + 0.26 * Math.sin(ts * 0.6 + p.tw)) * (1 + energy * 0.22) * edge, 0, 0.85);
+          var alpha = clamp(p.a * boost * (0.74 + 0.26 * Math.sin(ts * 0.6 + p.tw)) * edge, 0, 0.85);
           var size = p.r * (p.d > 0.87 ? 3.8 : 4.6) * (p.spark ? 1.25 : 1);
           ctx.globalAlpha = alpha;
           ctx.drawImage(sprites[p.spr], p.x - size * 0.5, p.y - size * 0.5, size, size);
@@ -3127,25 +3122,6 @@
           canvas.classList.add("on");
         },
         step: step,
-        // 局部水体被挤压：附近粒子获得一次性速度增量，之后沿新轨迹继续漂
-        kick: function(cx, cy, R, ax, ay, power){
-          if(!ready) return;
-          for(var i = 0; i < dots.length; i++){
-            var p = dots[i];
-            var dx = p.x - cx, dy = p.y - cy;
-            var d = Math.sqrt(dx * dx + dy * dy);
-            if(d > R) continue;
-            var f = 1 - d / R;
-            f = f * f;
-            p.vx += (ax + dx / (d || 1) * 0.5 * power) * f;
-            p.vy += (ay + dy / (d || 1) * 0.5 * power) * f;
-            if(p.d > 0.8){
-              var push = f * power * 7;
-              p.x += dx / (d || 1) * push;
-              p.y += dy / (d || 1) * push;
-            }
-          }
-        },
         resize: function(){
           var w = canvas.clientWidth, h = canvas.clientHeight;
           if(Math.abs(w - W) < 2 && Math.abs(h - H) < 2) return;
@@ -3182,24 +3158,13 @@
     }
 
     /* ---------------- 逐帧积分 ---------------- */
-    function stepMovers(t, dt, vel, gain){
+    function stepMovers(t, dt, gain){
       var time = t * 0.001;
       var W = window.innerWidth, H = window.innerHeight;
-
-      // 「跟着页面走」的来源①：随滚动位置缓慢偏移。
-      // 用对数增长而不是线性：滚动多少都还在跟，但不会越滚越远把色团推出画面。
-      // 纯位移、连续可导 → 无论滚多快都不会出现台阶或突跳。
-      var off = window.pageYOffset - (parRef || 0);
-      var sign = off < 0 ? -1 : 1;
-      var parY = sign * Math.min(72 * Math.log(1 + Math.abs(off) / 360), 240);
-      var parX = parY * 0.14;
 
       // 全背景共享的慢水流：让不同色团在各自形变之外还有整体的迁移方向
       var curX = noise(0.7, time * 0.032) * 54;
       var curY = noise(9.3, time * 0.028 + 5.1) * 42;
-
-      // 高刷屏归一：外部牵引按帧长折算，保证 60Hz / 120Hz 手感一致
-      var fk = clamp(dt * 60, 0.4, 2.4);
 
       for(var i = 0; i < movers.length; i++){
         var m = movers[i];
@@ -3211,21 +3176,12 @@
         var ny = noise(m.seed + 61.7 + px * 0.87, 211.9 + py * 1.13);
         var nr = noise(m.seed + 137.3 + px * 0.55, 307.1 + py * 0.62);
 
-        // ① 滚动外力：把速度拉向一个与滚动速度成正比的目标值（滚动速度的约 4%）。
-        //    滚得越快牵引越强；停止后目标归零，速度自然衰减 —— 但位移不复位。
-        //    牵引做低通，滚动停下的瞬间不会出现"急刹"式的速度台阶。
-        var tx = vel * m.respX * m.k * 1.1;
-        var ty = vel * m.respY * m.k * 3.0;
-        var pull = clamp(0.042 * m.k * fk, 0, 0.12);
-        m.vx += (tx - m.vx) * pull;
-        m.vy += (ty - m.vy) * pull;
-
-        // ② 持续流场力：永不重复的慢漂移 / 拉伸来源
+        // ① 持续流场力：永不重复的慢漂移 / 拉伸来源
         //    gain 让动效从静止缓缓起势，而不是开屏一撤就满速运行
         m.vx += (nx * m.amp * 0.72 + curX * 0.72) * dt * gain;
         m.vy += (ny * m.amp * 0.59 + curY * 0.72) * dt * gain;
 
-        // ③ 软边界：只在接近画面外缘时产生回推力（力，不是坐标复位）
+        // ② 软边界：只在接近画面外缘时产生回推力（力，不是坐标复位）
         var limX = m.bx * W, limY = m.by * H;
         if(m.x > limX) m.vx -= (m.x - limX) * 0.75 * dt;
         else if(m.x < -limX) m.vx -= (m.x + limX) * 0.75 * dt;
@@ -3241,12 +3197,12 @@
         m.x += m.vx * dt;
         m.y += m.vy * dt;
 
-        // ④ 旋转：带惯性累积，方向可被扰动改变但永不归零
+        // ③ 旋转：带惯性累积，方向可被扰动改变但永不归零
         m.rv += nr * m.rotAmp * dt * gain;
         m.rv *= Math.pow(0.48, dt);
         m.rot += m.rv * dt;
 
-        // ⑤ 形态：两组独立噪声 + 扰动残量 → 持续拉伸、收缩、剪切
+        // ④ 形态：两组独立噪声 + 扰动残量 → 持续拉伸、收缩、剪切
         var fa = noise(m.seed + 211.9 + px * 0.72, 5.5 + py * 0.91);
         var fb = noise(m.seed + 317.3 + px * 0.64, 92.1 + py * 0.83);
         var fs = noise(m.seed + 421.7 + px * 0.58, 41.3 + py * 0.69);
@@ -3259,15 +3215,13 @@
         m.dsk *= Math.pow(0.42, dt);
         m.opBoost *= Math.pow(0.45, dt);
 
-        // ⑥ 呼吸感透明度：噪声目标做时间常数低通。
+        // ⑤ 呼吸感透明度：噪声目标做时间常数低通。
         //    原来逐帧直接取噪声，alpha 每帧都在 ±10% 上下跳，观感就是"抖"
         var ovT = noise(m.seed + 509.1 + px * 0.5, 13.9 + py * 0.6);
         m.ov += (ovT - m.ov) * clamp(dt / 0.8, 0, 0.14);
 
-        // 实际落点 = 流场位移 + 滚动位移（景深）。
-        // 两项都不参与速度积分，所以滚动位移是纯跟随、不会反过来污染流场。
-        var fx = m.x + m.par * parX;
-        var fy = m.y + m.par * parY;
+        // 实际落点 = 流场位移（不含任何滚动跟随：滚动时背景保持原样）
+        var fx = m.x, fy = m.y;
         m.fx = fx; m.fy = fy;
 
         if(m.el){
@@ -3288,86 +3242,26 @@
       syncFlow();
     }
 
-    /* ---------------- 扰动：一股力作用于当前流体 ---------------- */
-    function pocket(cx, cy, R, power){
-      for(var i = 0; i < movers.length; i++){
-        var m = movers[i];
-        var mx = m.ox + m.w * 0.5 + m.fx;
-        var my = m.oy + m.h * 0.5 + m.fy;
-        var dx = mx - cx, dy = my - cy;
-        var dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        var fall = 1 - dist / R;
-        if(fall <= 0) continue;
-
-        var f = Math.min(fall * fall * power * 150, 120) * m.k;
-        var ux = dx / dist, uy = dy / dist;
-        m.vx += (ux * 0.6 + rnd(-0.3, 0.3)) * f;
-        m.vy += (uy * 0.6 + rnd(-0.3, 0.3)) * f;
-        m.rv += rnd(-1, 1) * f * 0.02;
-        m.dsq += rnd(-0.04, 0.06) * fall * power;
-        m.dsk += rnd(-2.2, 2.2) * fall * power;
-        if(m.opAmp) m.opBoost += fall * power * 0.12;
-      }
-    }
-
-    function fire(e){
-      var W = window.innerWidth, H = window.innerHeight;
-      var cx = rnd(0.06, 0.94) * W, cy = rnd(0.08, 0.96) * H;
-      var power = (0.45 + Math.random() * 0.55) * (0.70 + e * 1.15);
-      var R = (280 + Math.random() * 470) * (0.85 + e * 0.5);
-
-      pocket(cx, cy, R, power);
-
-      // 扰动向外传递：邻近区域稍后响应，形成一波扩散而不是同时爆开
-      var waves = 1 + ((Math.random() * 2) | 0);
-      for(var i = 0; i < waves; i++){
-        (function(k){
-          setTimeout(function(){
-            pocket(cx + rnd(-320, 320), cy + rnd(-320, 320),
-                   R * (0.55 + Math.random() * 0.5), power * 0.5);
-          }, 140 + k * 230 + Math.random() * 280);
-        })(i);
-      }
-
-      // 同一股力作用于水体中的光尘：沿扰动方向涌动、外扩，之后继续漂
-      if(PS){
-        PS.kick(cx, cy, R * 1.05,
-                (Math.random() - 0.5) * 2.4 * power,
-                (vel >= 0 ? -1 : 1) * (0.5 + Math.random() * 1.4) * power,
-                power);
-      }
-    }
-
     /* ---------------- 主循环 ---------------- */
-    var raf = 0, prev = 0, lastY = 0, lastStep = 0;
-    var vel = 0, energy = 0, lastScrollAt = -1e9, lastPulse = -1e9, gap = 800, booted = false;
-    var gainFrom = 0, gain = 0, parRef = 0;
+    var raf = 0, prev = 0, lastStep = 0;
+    var booted = false;
+    var gainFrom = 0, gain = 0;
 
     function frame(t){
       raf = requestAnimationFrame(frame);
-      if(!prev){ prev = t; lastY = window.pageYOffset; return; }
+      if(!prev){ prev = t; return; }
 
       var dt = (t - prev) / 1000;
       prev = t;
       if(dt > 0.05) dt = 0.05;
-
-      var y = window.pageYOffset;
-      var dy = y - lastY;
-      lastY = y;
-
-      // 平滑滚动速度（px/帧 @60fps）→ 外力强度，不按滚动距离硬切换
-      vel += (dy - vel) * 0.2;
-      if(Math.abs(vel) < 0.03) vel = 0;
-      var target = clamp(Math.abs(vel) / 34, 0, 1);
-      energy += (target - energy) * (target > energy ? 0.2 : 0.05);
 
       // 开屏未揭开前不推进状态；一开始溶解（ready）就接着走，
       // 让运动藏在渐显里，揭开后不会出现"啪"地启动的台阶
       if(!document.body.classList.contains("ready")) return;
 
       // 起势：约 2 秒内把位移 / 旋转 / 形变幅度从 0 平滑推到满值
-      // 同时以"此刻的滚动位置"为零点，滚动位移从这里开始累计
-      if(!gainFrom){ gainFrom = t; parRef = window.pageYOffset; }
+      // （背景与滚动完全解耦：滚动不改变速度、形态、透明度或位置）
+      if(!gainFrom) gainFrom = t;
       var gp = clamp((t - gainFrom) / 2000, 0, 1);
       gain = gp * gp * (3 - 2 * gp);
 
@@ -3379,25 +3273,17 @@
       lastStep = t;
       if(sdt > 0.034) sdt = 0.034;
 
-      stepMovers(t, sdt, vel, gain);
+      stepMovers(t, sdt, gain);
       drawFluid();
 
       if(PS && !booted){ PS.boot(); booted = true; }
-      if(PS) PS.step(t, energy, sdt, flow);
-
-      // 滚动时持续施加外力，带随机冷却，避免连续轰炸；起势阶段先不打扰
-      if(gain > 0.6 && (t - lastScrollAt) < 300 && energy > 0.05 && (t - lastPulse) > gap){
-        fire(energy);
-        lastPulse = t;
-        gap = clamp(1060 - energy * 540 + Math.random() * 520, 380, 1600);
-      }
+      if(PS) PS.step(t, sdt, flow);
     }
 
     function start(){
       if(raf) return;
       prev = 0;
       lastStep = 0;
-      lastY = window.pageYOffset;
       raf = requestAnimationFrame(frame);
     }
     function stop(){
@@ -3411,8 +3297,6 @@
       if(PS) PS.still();
       return;
     }
-
-    window.addEventListener("scroll", function(){ lastScrollAt = performance.now(); }, { passive: true });
 
     document.addEventListener("visibilitychange", function(){
       if(document.hidden) stop();
