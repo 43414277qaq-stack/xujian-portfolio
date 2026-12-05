@@ -371,12 +371,12 @@
     display:block;will-change:transform;
     transform:translate3d(var(--sx,0),0,0);
   }
-  #splash .sp-title span:nth-child(1){--sx:-.50em}
-  #splash .sp-title span:nth-child(2){--sx:-.30em}
-  #splash .sp-title span:nth-child(3){--sx:-.10em}
-  #splash .sp-title span:nth-child(4){--sx:.10em}
-  #splash .sp-title span:nth-child(5){--sx:.30em}
-  #splash .sp-title span:nth-child(6){--sx:.50em}
+  #splash .sp-title span:nth-child(1){--sx:-.30em;--d:.26s}
+  #splash .sp-title span:nth-child(2){--sx:-.20em;--d:.31s}
+  #splash .sp-title span:nth-child(3){--sx:-.07em;--d:.36s}
+  #splash .sp-title span:nth-child(4){--sx:.07em;--d:.41s}
+  #splash .sp-title span:nth-child(5){--sx:.20em;--d:.46s}
+  #splash .sp-title span:nth-child(6){--sx:.30em;--d:.51s}
   /* 第二行：英文短句（等宽，宽字距），与下面中文副标并成一对外文/中文组 */
   #splash .sp-tc{
     display:flex;align-items:center;gap:9px;margin:2px 0 -7px;
@@ -392,18 +392,21 @@
   /* ---------- 开屏文字入场：全部走 transform / opacity ----------
      这类属性由合成线程按 vsync 插值，主线程被 WebGL 卡住时文字也不会跟着掉帧。
      时间零点不是页面加载，而是粒子首帧画完之后（由 GSAP 时间轴 .34s 处放行），
-     所以文字永远在粒子之后出现（0.62 / .82 / .86 / 1.16 / 1.44 / 2.24s） */
+     所以文字永远在粒子之后出现（放行 0.62s：印章 0.62–1.18 / 整行 0.74–1.52 /
+     逐字 0.88–1.75 / 英文 1.12–1.62 / 副标 1.28–1.84 / 2.24 崩解） */
   @keyframes spSealIn { from{opacity:0;transform:scale(1.12)} to{opacity:1;transform:scale(1)} }
   @keyframes spTitleIn{ from{transform:translate3d(0,110%,0)} to{transform:translate3d(0,0,0)} }
-  @keyframes spCharIn { from{transform:translate3d(var(--sx,0),0,0)} to{transform:translate3d(0,0,0)} }
+  /* 逐字：横向收拢 + 轻微上浮 + 淡入，三者同一条曲线，落位时速度归零不"急停" */
+  @keyframes spCharIn { from{opacity:0;transform:translate3d(var(--sx,0),.22em,0)} to{opacity:1;transform:translate3d(0,0,0)} }
   @keyframes spFadeIn { from{opacity:0} to{opacity:1} }
   @keyframes spSubIn  { from{opacity:0;transform:translate3d(0,8px,0)} to{opacity:1;transform:translate3d(0,0,0)} }
 
   #splash.sp-play .sp-seal       {animation:spSealIn  .56s cubic-bezier(.22,1,.36,1) 0s    both}
-  #splash.sp-play .sp-title      {animation:spTitleIn .76s cubic-bezier(.16,1,.30,1) .20s  both}
-  #splash.sp-play .sp-title span {animation:spCharIn  .82s cubic-bezier(.16,1,.30,1) .24s  both}
-  #splash.sp-play .sp-tc         {animation:spFadeIn  .44s ease-out                 .54s  both}
-  #splash.sp-play .sp-sub        {animation:spSubIn   .56s cubic-bezier(.22,1,.36,1) .82s both}
+  /* 标题基线切出与逐字归位错开：整行先抬起来，字符再依次落到位置上 */
+  #splash.sp-play .sp-title      {animation:spTitleIn .78s cubic-bezier(.22,.61,.36,1) .12s both}
+  #splash.sp-play .sp-title span {animation:spCharIn  .62s cubic-bezier(.22,.61,.36,1) var(--d,0s) both}
+  #splash.sp-play .sp-tc         {animation:spFadeIn  .50s ease-out                      .50s both}
+  #splash.sp-play .sp-sub        {animation:spSubIn   .56s cubic-bezier(.22,.61,.36,1)  .66s both}
   /* 退场：文字交给粒子层接管，这里同帧隐去（粒子已按原字位置采样，衔接无闪断） */
   #splash.sp-burst .sp-stage{opacity:0}
   /* SKIP：停在当前画面并快速淡出，不必等文字动画走完 */
