@@ -1728,20 +1728,24 @@
     function makeLeaf(){
       var g = document.createElementNS(ns,"g");
       g.setAttribute("class","about-vine-leaf");
-      // 叶柄：从藤蔓里伸出来托住叶片，叶片才不会看起来是浮在旁边
+      // 叶柄：固定在藤上、不参与摆动，就是叶片与藤的连接件
       var stalk = document.createElementNS(ns,"path");
       stalk.setAttribute("class","leaf-stalk");
-      stalk.setAttribute("d","M-4.6 0 L1.6 0");
+      stalk.setAttribute("d","M-3.4 0 L1.4 0");
       g.appendChild(stalk);
+      // 叶身单独一层：摆动只旋转这一层，旋转中心即本地原点（叶柄根部 / 与藤的接触点）
+      var body = document.createElementNS(ns,"g");
+      body.setAttribute("class","leaf-body");
       var blade = document.createElementNS(ns,"path");
       blade.setAttribute("class","leaf-blade");
       blade.setAttribute("d","M0 0 C5 -5 13 -5 19 0 C13 5 5 5 0 0 Z");
-      g.appendChild(blade);
+      body.appendChild(blade);
       var vein = document.createElementNS(ns,"path");
       vein.setAttribute("class","leaf-vein");
       vein.setAttribute("d","M1 0 L17 0");
-      g.appendChild(vein);
-      return g;
+      body.appendChild(vein);
+      g.appendChild(body);
+      return { g:g, body:body };
     }
     function makeFlower(){
       var g = document.createElementNS(ns,"g");
@@ -1881,9 +1885,9 @@
           var leafFs = [.04,.13,.22,.31,.40,.49,.58,.67,.76,.85,.95];
           leafFs.forEach(function(base){
             var f = clamp01(base+(rnd()-.5)*.035);
-            var g = makeLeaf(); svg.appendChild(g);
+            var lf = makeLeaf(); svg.appendChild(lf.g);
             v.decor.push({
-              el:g, f:f, type:"leaf",
+              el:lf.g, body:lf.body, f:f, type:"leaf",
               side:rnd()>.5?1:-1, scale:.54+rnd()*.22, tilt:28+rnd()*30
             });
           });
@@ -1924,8 +1928,6 @@
           d.base = {
             x:d.pos.x, y:d.pos.y,
             rot: d.type==="leaf" ? d.pos.a+d.side*d.tilt+(1-lp)*d.side*18 : d.pos.a+d.spin,
-            // 叶片绕叶柄根部转，花绕花心转：基点始终钉在藤上，不产生位移
-            px: d.type==="leaf" ? -2.2 : 0,
             sc: d.scale*lp,
             op: lp*edge
           };
@@ -1933,8 +1935,9 @@
         });
       });
     }
-    // 自主摆动：双频正弦只改变倾角，不做任何位移；叶片以叶柄根部为轴，
-    // 花朵以花心为轴，所以看起来始终"长"在藤上，而不是飘在旁边
+    // 自主摆动：双频正弦只改变倾角，不做任何位移。
+    // 叶片：叶柄本身固定，只有叶身绕本地原点——也就是叶柄与藤的接触点——旋转；
+    // 花朵：整朵绕花心（同样落在藤上）旋转
     function applySway(d,t){
       if(!d.base) return;
       var b = d.base, amp = 0;
@@ -1943,7 +1946,10 @@
         var w = t*s.sp;
         amp = s.amp*(Math.sin(w+s.ph) + .18*Math.sin(w*2.3+s.ph2));
       }
-      d.el.setAttribute("transform","translate("+b.x.toFixed(2)+","+b.y.toFixed(2)+") scale("+b.sc.toFixed(3)+") rotate("+(b.rot+amp).toFixed(2)+","+b.px+",0)");
+      var tf = "translate("+b.x.toFixed(2)+","+b.y.toFixed(2)+") scale("+b.sc.toFixed(3)+")";
+      d.el.setAttribute("transform", tf);
+      if(d.body) d.body.setAttribute("transform","rotate("+(b.rot+amp).toFixed(2)+")");
+      else d.el.setAttribute("transform", tf+" rotate("+(b.rot+amp).toFixed(2)+")");
       d.el.style.opacity = b.op.toFixed(3);
     }
     var swayTicking = false;
